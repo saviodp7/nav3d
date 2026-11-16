@@ -45,15 +45,15 @@ class NavigateToPoseNavigator : public nav3d_core::BehaviorTreeNavigator<nav3d_m
 
     bool initializeGoalPose(ActionT::Goal::ConstSharedPtr goal);
 
-    rclcpp::Time start_time_;
+    rclcpp::Time m_start_time;
 
-    rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr goal_sub_;
-    rclcpp_action::Client<ActionT>::SharedPtr self_client_;
+    rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr m_goal_sub;
+    rclcpp_action::Client<ActionT>::SharedPtr m_self_client;
 
-    std::string goal_blackboard_id_;
-    std::string path_blackboard_id_;
+    std::string m_goal_blackboard_id;
+    std::string m_path_blackboard_id;
 
-    std::shared_ptr<nav3d_util::OdomSmoother> odom_smoother_;
+    std::shared_ptr<nav3d_util::OdomSmoother> m_odom_smoother;
 };
 
 } // namespace nav3d_bt_navigator

@@ -26,11 +26,11 @@ class PathExpiringTimerCondition : public BT::ConditionNode {
     }
 
   private:
-    rclcpp::Node::SharedPtr node_;
-    rclcpp::Time start_;
-    nav_msgs::msg::Path prev_path_;
-    double period_;
-    bool first_time_;
+    rclcpp::Node::SharedPtr m_node;
+    rclcpp::Time m_start;
+    nav_msgs::msg::Path m_prev_path;
+    double m_period;
+    bool m_first_time;
 };
 
 } // namespace nav3d_behavior_tree

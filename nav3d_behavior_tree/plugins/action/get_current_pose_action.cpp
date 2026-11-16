@@ -10,17 +10,17 @@ namespace nav3d_behavior_tree {
 GetCurrentPoseAction::GetCurrentPoseAction(const std::string& name, const BT::NodeConfiguration& conf)
     : BT::ActionNodeBase(name, conf) {
     auto node = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
-    tf_ = config().blackboard->get<std::shared_ptr<tf2_ros::Buffer>>("tf_buffer");
-    node->get_parameter("transform_tolerance", transform_tolerance_);
-    global_frame_ = BT::deconflictPortAndParamFrame<std::string>(node, "global_frame", this);
-    robot_base_frame_ = BT::deconflictPortAndParamFrame<std::string>(node, "robot_base_frame", this);
+    m_tf = config().blackboard->get<std::shared_ptr<tf2_ros::Buffer>>("tf_buffer");
+    node->get_parameter("transform_tolerance", m_transform_tolerance);
+    m_global_frame = BT::deconflictPortAndParamFrame<std::string>(node, "global_frame", this);
+    m_robot_base_frame = BT::deconflictPortAndParamFrame<std::string>(node, "robot_base_frame", this);
 }
 
 BT::NodeStatus GetCurrentPoseAction::tick() {
     setStatus(BT::NodeStatus::RUNNING);
 
     geometry_msgs::msg::PoseStamped current_pose;
-    if (!nav3d_util::getCurrentPose(current_pose, *tf_, global_frame_, robot_base_frame_, transform_tolerance_)) {
+    if (!nav3d_util::getCurrentPose(current_pose, *m_tf, m_global_frame, m_robot_base_frame, m_transform_tolerance)) {
         RCLCPP_WARN(config().blackboard->get<rclcpp::Node::SharedPtr>("node")->get_logger(),
                     "Current robot pose is not available.");
         return BT::NodeStatus::FAILURE;

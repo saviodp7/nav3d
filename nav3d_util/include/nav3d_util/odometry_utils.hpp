@@ -24,46 +24,46 @@ class OdomSmoother {
                           const std::string& odom_topic = "odom");
 
     geometry_msgs::msg::Twist getTwist() {
-        std::lock_guard<std::mutex> lock(odom_mutex_);
-        if (!received_odom_) {
+        std::lock_guard<std::mutex> lock(m_odom_mutex);
+        if (!m_received_odom) {
             RCLCPP_ERROR(rclcpp::get_logger("OdomSmoother"),
                          "OdomSmoother has not received any data yet, returning empty Twist");
             return geometry_msgs::msg::Twist{};
         }
-        return vel_smooth_.twist;
+        return m_vel_smooth.twist;
     }
 
     geometry_msgs::msg::TwistStamped getTwistStamped() {
-        std::lock_guard<std::mutex> lock(odom_mutex_);
-        if (!received_odom_) {
+        std::lock_guard<std::mutex> lock(m_odom_mutex);
+        if (!m_received_odom) {
             RCLCPP_ERROR(rclcpp::get_logger("OdomSmoother"),
                          "OdomSmoother has not received any data yet, returning empty Twist");
             return geometry_msgs::msg::TwistStamped{};
         }
-        return vel_smooth_;
+        return m_vel_smooth;
     }
 
     geometry_msgs::msg::Twist getRawTwist() {
-        std::lock_guard<std::mutex> lock(odom_mutex_);
-        if (!received_odom_) {
+        std::lock_guard<std::mutex> lock(m_odom_mutex);
+        if (!m_received_odom) {
             RCLCPP_ERROR(rclcpp::get_logger("OdomSmoother"),
                          "OdomSmoother has not received any data yet, returning empty Twist");
             return geometry_msgs::msg::Twist{};
         }
-        return odom_history_.back().twist.twist;
+        return m_odom_history.back().twist.twist;
     }
 
     geometry_msgs::msg::TwistStamped getRawTwistStamped() {
-        std::lock_guard<std::mutex> lock(odom_mutex_);
-        if (!received_odom_) {
+        std::lock_guard<std::mutex> lock(m_odom_mutex);
+        if (!m_received_odom) {
             RCLCPP_ERROR(rclcpp::get_logger("OdomSmoother"),
                          "OdomSmoother has not received any data yet, returning empty Twist");
             return geometry_msgs::msg::TwistStamped{};
         }
 
         geometry_msgs::msg::TwistStamped twist_stamped;
-        twist_stamped.header = odom_history_.back().header;
-        twist_stamped.twist = odom_history_.back().twist.twist;
+        twist_stamped.header = m_odom_history.back().header;
+        twist_stamped.twist = m_odom_history.back().twist.twist;
         return twist_stamped;
     }
 
@@ -71,14 +71,14 @@ class OdomSmoother {
     void odomCallback(nav_msgs::msg::Odometry::SharedPtr msg);
     void updateState();
 
-    bool received_odom_{false};
-    rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;
-    nav_msgs::msg::Odometry odom_cumulate_;
-    geometry_msgs::msg::TwistStamped vel_smooth_;
-    std::mutex odom_mutex_;
+    bool m_received_odom{false};
+    rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr m_odom_sub;
+    nav_msgs::msg::Odometry m_odom_cumulate;
+    geometry_msgs::msg::TwistStamped m_vel_smooth;
+    std::mutex m_odom_mutex;
 
-    rclcpp::Duration odom_history_duration_{0, 0};
-    std::deque<nav_msgs::msg::Odometry> odom_history_;
+    rclcpp::Duration m_odom_history_duration{0, 0};
+    std::deque<nav_msgs::msg::Odometry> m_odom_history;
 };
 
 } // namespace nav3d_util

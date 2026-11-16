@@ -36,19 +36,19 @@ class GoalUpdater : public BT::DecoratorNode {
     void callback_updated_goal(const geometry_msgs::msg::PoseStamped::SharedPtr msg);
     void callback_updated_goals(const nav_msgs::msg::Goals::SharedPtr msg);
 
-    rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr goal_sub_;
-    rclcpp::Subscription<nav_msgs::msg::Goals>::SharedPtr goals_sub_;
+    rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr m_goal_sub;
+    rclcpp::Subscription<nav_msgs::msg::Goals>::SharedPtr m_goals_sub;
 
-    geometry_msgs::msg::PoseStamped last_goal_received_;
-    bool last_goal_received_set_{false};
-    nav_msgs::msg::Goals last_goals_received_;
-    bool last_goals_received_set_{false};
+    geometry_msgs::msg::PoseStamped m_last_goal_received;
+    bool m_last_goal_received_set{false};
+    nav_msgs::msg::Goals m_last_goals_received;
+    bool m_last_goals_received_set{false};
 
-    rclcpp::Node::SharedPtr node_;
-    rclcpp::CallbackGroup::SharedPtr callback_group_;
-    rclcpp::executors::SingleThreadedExecutor callback_group_executor_;
-    std::string goal_updater_topic_;
-    std::string goals_updater_topic_;
+    rclcpp::Node::SharedPtr m_node;
+    rclcpp::CallbackGroup::SharedPtr m_callback_group;
+    rclcpp::executors::SingleThreadedExecutor m_callback_group_executor;
+    std::string m_goal_updater_topic;
+    std::string m_goals_updater_topic;
 };
 
 } // namespace nav3d_behavior_tree

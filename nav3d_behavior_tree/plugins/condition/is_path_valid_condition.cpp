@@ -8,11 +8,11 @@ namespace nav3d_behavior_tree {
 
 IsPathValidCondition::IsPathValidCondition(const std::string& condition_name, const BT::NodeConfiguration& conf)
     : BT::ConditionNode(condition_name, conf) {
-    node_ = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
-    client_ = node_->create_client<nav3d_msgs::srv::IsPathValid>(service_name_);
+    m_node = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
+    m_client = m_node->create_client<nav3d_msgs::srv::IsPathValid>(m_service_name);
 
-    server_timeout_ = config().blackboard->get<std::chrono::milliseconds>("server_timeout");
-    getInput<std::chrono::milliseconds>("server_timeout", server_timeout_);
+    m_server_timeout = config().blackboard->get<std::chrono::milliseconds>("server_timeout");
+    getInput<std::chrono::milliseconds>("server_timeout", m_server_timeout);
 }
 
 BT::NodeStatus IsPathValidCondition::tick() {
@@ -21,19 +21,19 @@ BT::NodeStatus IsPathValidCondition::tick() {
         return BT::NodeStatus::FAILURE;
     }
 
-    std::string service_name = service_name_;
+    std::string service_name = m_service_name;
     getInput("service_name", service_name);
-    if (service_name != service_name_) {
-        service_name_ = std::move(service_name);
-        client_ = node_->create_client<nav3d_msgs::srv::IsPathValid>(service_name_);
+    if (service_name != m_service_name) {
+        m_service_name = std::move(service_name);
+        m_client = m_node->create_client<nav3d_msgs::srv::IsPathValid>(m_service_name);
     }
 
     auto request = std::make_shared<nav3d_msgs::srv::IsPathValid::Request>();
     request->path = path;
 
-    auto future = client_->async_send_request(request);
+    auto future = m_client->async_send_request(request);
 
-    if (rclcpp::spin_until_future_complete(node_, future, server_timeout_) == rclcpp::FutureReturnCode::SUCCESS) {
+    if (rclcpp::spin_until_future_complete(m_node, future, m_server_timeout) == rclcpp::FutureReturnCode::SUCCESS) {
         if (future.get()->is_valid) {
             return BT::NodeStatus::SUCCESS;
         }

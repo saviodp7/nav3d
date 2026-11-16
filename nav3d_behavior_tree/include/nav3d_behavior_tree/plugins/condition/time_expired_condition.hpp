@@ -20,9 +20,9 @@ class TimeExpiredCondition : public BT::ConditionNode {
     static BT::PortsList providedPorts() { return {BT::InputPort<double>("seconds", 1.0, "Seconds")}; }
 
   private:
-    rclcpp::Node::SharedPtr node_;
-    rclcpp::Time start_;
-    double period_;
+    rclcpp::Node::SharedPtr m_node;
+    rclcpp::Time m_start;
+    double m_period;
 };
 
 } // namespace nav3d_behavior_tree

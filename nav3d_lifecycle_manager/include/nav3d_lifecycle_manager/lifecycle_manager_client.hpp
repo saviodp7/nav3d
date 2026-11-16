@@ -30,12 +30,12 @@ class LifecycleManagerClient {
 
     bool callService(uint8_t command, const std::chrono::nanoseconds timeout = std::chrono::nanoseconds(-1));
 
-    rclcpp::Node::SharedPtr node_;
+    rclcpp::Node::SharedPtr m_node;
 
-    std::shared_ptr<nav3d_util::ServiceClient<ManageLifecycleNodes>> manager_client_;
-    std::shared_ptr<nav3d_util::ServiceClient<std_srvs::srv::Trigger>> is_active_client_;
-    std::string manage_service_name_;
-    std::string active_service_name_;
+    std::shared_ptr<nav3d_util::ServiceClient<ManageLifecycleNodes>> m_manager_client;
+    std::shared_ptr<nav3d_util::ServiceClient<std_srvs::srv::Trigger>> m_is_active_client;
+    std::string m_manage_service_name;
+    std::string m_active_service_name;
 };
 
 } // namespace nav3d_lifecycle_manager

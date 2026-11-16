@@ -15,25 +15,25 @@ BT::NodeStatus RoundRobinNode::tick() {
     setStatus(BT::NodeStatus::RUNNING);
     unsigned num_skipped_children = 0;
 
-    while (num_failed_children_ + num_skipped_children < num_children) {
-        TreeNode* child_node = children_nodes_[current_child_idx_];
+    while (m_num_failed_children + num_skipped_children < num_children) {
+        TreeNode* child_node = children_nodes_[m_current_child_idx];
         const BT::NodeStatus child_status = child_node->executeTick();
 
         if (child_status != BT::NodeStatus::RUNNING) {
-            if (++current_child_idx_ == num_children) {
-                current_child_idx_ = 0;
+            if (++m_current_child_idx == num_children) {
+                m_current_child_idx = 0;
             }
         }
 
         switch (child_status) {
         case BT::NodeStatus::SUCCESS: {
-            num_failed_children_ = 0;
+            m_num_failed_children = 0;
             ControlNode::haltChildren();
             return BT::NodeStatus::SUCCESS;
         }
 
         case BT::NodeStatus::FAILURE: {
-            num_failed_children_++;
+            m_num_failed_children++;
             break;
         }
 
@@ -56,8 +56,8 @@ BT::NodeStatus RoundRobinNode::tick() {
 
 void RoundRobinNode::halt() {
     ControlNode::halt();
-    current_child_idx_ = 0;
-    num_failed_children_ = 0;
+    m_current_child_idx = 0;
+    m_num_failed_children = 0;
 }
 
 } // namespace nav3d_behavior_tree

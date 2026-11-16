@@ -30,13 +30,13 @@ class GoalCheckerSelector : public BT::SyncActionNode {
 
     void callbackGoalCheckerSelect(const std_msgs::msg::String::SharedPtr msg);
 
-    rclcpp::Subscription<std_msgs::msg::String>::SharedPtr goal_checker_selector_sub_;
+    rclcpp::Subscription<std_msgs::msg::String>::SharedPtr m_goal_checker_selector_sub;
 
-    std::string last_selected_goal_checker_;
+    std::string m_last_selected_goal_checker;
 
-    rclcpp::Node::SharedPtr node_;
+    rclcpp::Node::SharedPtr m_node;
 
-    std::string topic_name_;
+    std::string m_topic_name;
 };
 
 } // namespace nav3d_behavior_tree

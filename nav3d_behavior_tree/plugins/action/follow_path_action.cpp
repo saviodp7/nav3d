@@ -10,10 +10,10 @@ FollowPathAction::FollowPathAction(const std::string& xml_tag_name, const std::s
     : BtActionNode<Action>(xml_tag_name, action_name, conf) {}
 
 void FollowPathAction::on_tick() {
-    getInput("path", goal_.path);
-    getInput("controller_id", goal_.controller_id);
-    getInput("goal_checker_id", goal_.goal_checker_id);
-    getInput("progress_checker_id", goal_.progress_checker_id);
+    getInput("path", m_goal.path);
+    getInput("controller_id", m_goal.controller_id);
+    getInput("goal_checker_id", m_goal.goal_checker_id);
+    getInput("progress_checker_id", m_goal.progress_checker_id);
 }
 
 BT::NodeStatus FollowPathAction::on_success() {
@@ -23,8 +23,8 @@ BT::NodeStatus FollowPathAction::on_success() {
 }
 
 BT::NodeStatus FollowPathAction::on_aborted() {
-    setOutput("error_code_id", result_.result->error_code);
-    setOutput("error_msg", result_.result->error_msg);
+    setOutput("error_code_id", m_result.result->error_code);
+    setOutput("error_msg", m_result.result->error_msg);
     return BT::NodeStatus::FAILURE;
 }
 
@@ -43,30 +43,30 @@ void FollowPathAction::on_wait_for_result(std::shared_ptr<const Action::Feedback
     nav_msgs::msg::Path new_path;
     getInput("path", new_path);
 
-    if (goal_.path != new_path && new_path != nav_msgs::msg::Path()) {
-        goal_.path = new_path;
-        goal_updated_ = true;
+    if (m_goal.path != new_path && new_path != nav_msgs::msg::Path()) {
+        m_goal.path = new_path;
+        m_goal_updated = true;
     }
 
     std::string new_controller_id;
     getInput("controller_id", new_controller_id);
-    if (goal_.controller_id != new_controller_id) {
-        goal_.controller_id = new_controller_id;
-        goal_updated_ = true;
+    if (m_goal.controller_id != new_controller_id) {
+        m_goal.controller_id = new_controller_id;
+        m_goal_updated = true;
     }
 
     std::string new_goal_checker_id;
     getInput("goal_checker_id", new_goal_checker_id);
-    if (goal_.goal_checker_id != new_goal_checker_id) {
-        goal_.goal_checker_id = new_goal_checker_id;
-        goal_updated_ = true;
+    if (m_goal.goal_checker_id != new_goal_checker_id) {
+        m_goal.goal_checker_id = new_goal_checker_id;
+        m_goal_updated = true;
     }
 
     std::string new_progress_checker_id;
     getInput("progress_checker_id", new_progress_checker_id);
-    if (goal_.progress_checker_id != new_progress_checker_id) {
-        goal_.progress_checker_id = new_progress_checker_id;
-        goal_updated_ = true;
+    if (m_goal.progress_checker_id != new_progress_checker_id) {
+        m_goal.progress_checker_id = new_progress_checker_id;
+        m_goal_updated = true;
     }
 }
 

@@ -6,14 +6,14 @@
 namespace nav3d_lifecycle_manager {
 
 LifecycleManagerClient::LifecycleManagerClient(const std::string& name, std::shared_ptr<rclcpp::Node> parent_node) {
-    manage_service_name_ = name + std::string("/manage_nodes");
-    active_service_name_ = name + std::string("/is_active");
+    m_manage_service_name = name + std::string("/manage_nodes");
+    m_active_service_name = name + std::string("/is_active");
 
-    node_ = parent_node;
+    m_node = parent_node;
 
-    manager_client_ = std::make_shared<nav3d_util::ServiceClient<ManageLifecycleNodes>>(manage_service_name_, node_);
-    is_active_client_ =
-        std::make_shared<nav3d_util::ServiceClient<std_srvs::srv::Trigger>>(active_service_name_, node_);
+    m_manager_client = std::make_shared<nav3d_util::ServiceClient<ManageLifecycleNodes>>(m_manage_service_name, m_node);
+    m_is_active_client =
+        std::make_shared<nav3d_util::ServiceClient<std_srvs::srv::Trigger>>(m_active_service_name, m_node);
 }
 
 bool LifecycleManagerClient::startup(const std::chrono::nanoseconds timeout) {
@@ -39,16 +39,16 @@ bool LifecycleManagerClient::reset(const std::chrono::nanoseconds timeout) {
 SystemStatus LifecycleManagerClient::is_active(const std::chrono::nanoseconds timeout) {
     auto request = std::make_shared<std_srvs::srv::Trigger::Request>();
 
-    RCLCPP_DEBUG(node_->get_logger(), "Waiting for the %s service...", active_service_name_.c_str());
+    RCLCPP_DEBUG(m_node->get_logger(), "Waiting for the %s service...", m_active_service_name.c_str());
 
-    if (!is_active_client_->wait_for_service(std::chrono::seconds(1))) {
+    if (!m_is_active_client->wait_for_service(std::chrono::seconds(1))) {
         return SystemStatus::TIMEOUT;
     }
 
-    RCLCPP_DEBUG(node_->get_logger(), "Sending %s request", active_service_name_.c_str());
+    RCLCPP_DEBUG(m_node->get_logger(), "Sending %s request", m_active_service_name.c_str());
 
     try {
-        auto response = is_active_client_->invoke(request, timeout);
+        auto response = m_is_active_client->invoke(request, timeout);
         return response->success ? SystemStatus::ACTIVE : SystemStatus::INACTIVE;
     } catch (std::runtime_error&) {
         return SystemStatus::TIMEOUT;
@@ -59,20 +59,20 @@ bool LifecycleManagerClient::callService(uint8_t command, const std::chrono::nan
     auto request = std::make_shared<ManageLifecycleNodes::Request>();
     request->command = command;
 
-    RCLCPP_DEBUG(node_->get_logger(), "Waiting for the %s service...", manage_service_name_.c_str());
+    RCLCPP_DEBUG(m_node->get_logger(), "Waiting for the %s service...", m_manage_service_name.c_str());
 
-    while (!manager_client_->wait_for_service(timeout)) {
+    while (!m_manager_client->wait_for_service(timeout)) {
         if (!rclcpp::ok()) {
-            RCLCPP_ERROR(node_->get_logger(), "Client interrupted while waiting for service to appear");
+            RCLCPP_ERROR(m_node->get_logger(), "Client interrupted while waiting for service to appear");
             return false;
         }
-        RCLCPP_DEBUG(node_->get_logger(), "Waiting for service to appear...");
+        RCLCPP_DEBUG(m_node->get_logger(), "Waiting for service to appear...");
     }
 
-    RCLCPP_DEBUG(node_->get_logger(), "Sending %s request", manage_service_name_.c_str());
+    RCLCPP_DEBUG(m_node->get_logger(), "Sending %s request", m_manage_service_name.c_str());
 
     try {
-        auto response = manager_client_->invoke(request, timeout);
+        auto response = m_manager_client->invoke(request, timeout);
         return response->success;
     } catch (std::runtime_error&) {
         return false;

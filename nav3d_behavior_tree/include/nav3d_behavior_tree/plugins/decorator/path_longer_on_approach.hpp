@@ -38,12 +38,12 @@ class PathLongerOnApproach : public BT::DecoratorNode {
     bool isNewPathLonger(nav_msgs::msg::Path& new_path, nav_msgs::msg::Path& old_path, double& length_factor);
 
   private:
-    nav_msgs::msg::Path new_path_;
-    nav_msgs::msg::Path old_path_;
-    double prox_len_ = std::numeric_limits<double>::max();
-    double length_factor_ = std::numeric_limits<double>::max();
-    rclcpp::Node::SharedPtr node_;
-    bool first_time_ = true;
+    nav_msgs::msg::Path m_new_path;
+    nav_msgs::msg::Path m_old_path;
+    double m_prox_len = std::numeric_limits<double>::max();
+    double m_length_factor = std::numeric_limits<double>::max();
+    rclcpp::Node::SharedPtr m_node;
+    bool m_first_time = true;
 };
 
 } // namespace nav3d_behavior_tree

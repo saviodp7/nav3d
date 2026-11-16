@@ -27,131 +27,131 @@ static bool isQuaternionReasonablyNormalized(const geometry_msgs::msg::Quaternio
 
 void MoveItGlobalPlanner::configure(const rclcpp_lifecycle::LifecycleNode::WeakPtr& parent, std::string name,
                                     std::shared_ptr<tf2_ros::Buffer> tf) {
-    node_ = parent.lock();
-    if (!node_) {
+    m_node = parent.lock();
+    if (!m_node) {
         throw std::runtime_error("MoveItGlobalPlanner: parent node expired");
     }
 
-    name_ = std::move(name);
-    tf_ = std::move(tf);
-    logger_ = node_->get_logger();
+    m_name = std::move(name);
+    m_tf = std::move(tf);
+    m_logger = m_node->get_logger();
 
-    if (!node_->has_parameter(name_ + ".planning_group")) {
-        node_->declare_parameter(name_ + ".planning_group", planning_group_);
+    if (!m_node->has_parameter(m_name + ".planning_group")) {
+        m_node->declare_parameter(m_name + ".planning_group", m_planning_group);
     }
-    if (!node_->has_parameter(name_ + ".planning_time")) {
-        node_->declare_parameter(name_ + ".planning_time", planning_time_);
+    if (!m_node->has_parameter(m_name + ".planning_time")) {
+        m_node->declare_parameter(m_name + ".planning_time", m_planning_time);
     }
-    if (!node_->has_parameter(name_ + ".planning_attempts")) {
-        node_->declare_parameter(name_ + ".planning_attempts", planning_attempts_);
-    }
-
-    if (!node_->has_parameter(name_ + ".global_frame")) {
-        node_->declare_parameter(name_ + ".global_frame", global_frame_);
-    }
-    if (!node_->has_parameter(name_ + ".transform_tolerance")) {
-        node_->declare_parameter(name_ + ".transform_tolerance", transform_tolerance_);
-    }
-    if (!node_->has_parameter(name_ + ".pipeline_id")) {
-        node_->declare_parameter(name_ + ".pipeline_id", std::string(""));
-    }
-    if (!node_->has_parameter(name_ + ".planner_id")) {
-        node_->declare_parameter(name_ + ".planner_id", std::string(""));
-    }
-    if (!node_->has_parameter(name_ + ".yaw_mode")) {
-        node_->declare_parameter(name_ + ".yaw_mode", std::string("directional"));
-    }
-    if (!node_->has_parameter(name_ + ".fixed_yaw")) {
-        node_->declare_parameter(name_ + ".fixed_yaw", 0.0);
+    if (!m_node->has_parameter(m_name + ".planning_attempts")) {
+        m_node->declare_parameter(m_name + ".planning_attempts", m_planning_attempts);
     }
 
-    if (!node_->has_parameter(name_ + ".validity.step")) {
-        node_->declare_parameter(name_ + ".validity.step", validity_step_);
+    if (!m_node->has_parameter(m_name + ".global_frame")) {
+        m_node->declare_parameter(m_name + ".global_frame", m_global_frame);
     }
-    if (!node_->has_parameter(name_ + ".validity.max_checks")) {
-        node_->declare_parameter(name_ + ".validity.max_checks", validity_max_checks_);
+    if (!m_node->has_parameter(m_name + ".transform_tolerance")) {
+        m_node->declare_parameter(m_name + ".transform_tolerance", m_transform_tolerance);
     }
-    if (!node_->has_parameter(name_ + ".validity.timeout_ms")) {
-        node_->declare_parameter(name_ + ".validity.timeout_ms", validity_timeout_ms_);
+    if (!m_node->has_parameter(m_name + ".pipeline_id")) {
+        m_node->declare_parameter(m_name + ".pipeline_id", std::string(""));
     }
-    if (!node_->has_parameter(name_ + ".validity.state_validity_service")) {
-        node_->declare_parameter(name_ + ".validity.state_validity_service", state_validity_service_name_);
+    if (!m_node->has_parameter(m_name + ".planner_id")) {
+        m_node->declare_parameter(m_name + ".planner_id", std::string(""));
     }
-
-    if (!node_->has_parameter(name_ + ".workspace.min_x")) {
-        node_->declare_parameter(name_ + ".workspace.min_x", -0.5);
+    if (!m_node->has_parameter(m_name + ".yaw_mode")) {
+        m_node->declare_parameter(m_name + ".yaw_mode", std::string("directional"));
     }
-    if (!node_->has_parameter(name_ + ".workspace.min_y")) {
-        node_->declare_parameter(name_ + ".workspace.min_y", -0.5);
-    }
-    if (!node_->has_parameter(name_ + ".workspace.min_z")) {
-        node_->declare_parameter(name_ + ".workspace.min_z", -0.1);
-    }
-    if (!node_->has_parameter(name_ + ".workspace.max_x")) {
-        node_->declare_parameter(name_ + ".workspace.max_x", 20.0);
-    }
-    if (!node_->has_parameter(name_ + ".workspace.max_y")) {
-        node_->declare_parameter(name_ + ".workspace.max_y", 10.0);
-    }
-    if (!node_->has_parameter(name_ + ".workspace.max_z")) {
-        node_->declare_parameter(name_ + ".workspace.max_z", 3.0);
+    if (!m_node->has_parameter(m_name + ".fixed_yaw")) {
+        m_node->declare_parameter(m_name + ".fixed_yaw", 0.0);
     }
 
-    planning_group_ = node_->get_parameter(name_ + ".planning_group").as_string();
-    planning_time_ = node_->get_parameter(name_ + ".planning_time").as_double();
-    planning_attempts_ = static_cast<int>(node_->get_parameter(name_ + ".planning_attempts").as_int());
+    if (!m_node->has_parameter(m_name + ".validity.step")) {
+        m_node->declare_parameter(m_name + ".validity.step", m_validity_step);
+    }
+    if (!m_node->has_parameter(m_name + ".validity.max_checks")) {
+        m_node->declare_parameter(m_name + ".validity.max_checks", m_validity_max_checks);
+    }
+    if (!m_node->has_parameter(m_name + ".validity.timeout_ms")) {
+        m_node->declare_parameter(m_name + ".validity.timeout_ms", m_validity_timeout_ms);
+    }
+    if (!m_node->has_parameter(m_name + ".validity.state_validity_service")) {
+        m_node->declare_parameter(m_name + ".validity.state_validity_service", m_state_validity_service_name);
+    }
 
-    global_frame_ = node_->get_parameter(name_ + ".global_frame").as_string();
-    transform_tolerance_ = node_->get_parameter(name_ + ".transform_tolerance").as_double();
+    if (!m_node->has_parameter(m_name + ".workspace.min_x")) {
+        m_node->declare_parameter(m_name + ".workspace.min_x", -0.5);
+    }
+    if (!m_node->has_parameter(m_name + ".workspace.min_y")) {
+        m_node->declare_parameter(m_name + ".workspace.min_y", -0.5);
+    }
+    if (!m_node->has_parameter(m_name + ".workspace.min_z")) {
+        m_node->declare_parameter(m_name + ".workspace.min_z", -0.1);
+    }
+    if (!m_node->has_parameter(m_name + ".workspace.max_x")) {
+        m_node->declare_parameter(m_name + ".workspace.max_x", 20.0);
+    }
+    if (!m_node->has_parameter(m_name + ".workspace.max_y")) {
+        m_node->declare_parameter(m_name + ".workspace.max_y", 10.0);
+    }
+    if (!m_node->has_parameter(m_name + ".workspace.max_z")) {
+        m_node->declare_parameter(m_name + ".workspace.max_z", 3.0);
+    }
 
-    const auto pipeline_id = node_->get_parameter(name_ + ".pipeline_id").as_string();
-    const auto planner_id = node_->get_parameter(name_ + ".planner_id").as_string();
+    m_planning_group = m_node->get_parameter(m_name + ".planning_group").as_string();
+    m_planning_time = m_node->get_parameter(m_name + ".planning_time").as_double();
+    m_planning_attempts = static_cast<int>(m_node->get_parameter(m_name + ".planning_attempts").as_int());
 
-    const auto yaw_mode_s = node_->get_parameter(name_ + ".yaw_mode").as_string();
-    const auto fixed_yaw = node_->get_parameter(name_ + ".fixed_yaw").as_double();
+    m_global_frame = m_node->get_parameter(m_name + ".global_frame").as_string();
+    m_transform_tolerance = m_node->get_parameter(m_name + ".transform_tolerance").as_double();
 
-    const auto min_x = node_->get_parameter(name_ + ".workspace.min_x").as_double();
-    const auto min_y = node_->get_parameter(name_ + ".workspace.min_y").as_double();
-    const auto min_z = node_->get_parameter(name_ + ".workspace.min_z").as_double();
-    const auto max_x = node_->get_parameter(name_ + ".workspace.max_x").as_double();
-    const auto max_y = node_->get_parameter(name_ + ".workspace.max_y").as_double();
-    const auto max_z = node_->get_parameter(name_ + ".workspace.max_z").as_double();
+    const auto pipeline_id = m_node->get_parameter(m_name + ".pipeline_id").as_string();
+    const auto planner_id = m_node->get_parameter(m_name + ".planner_id").as_string();
 
-    validity_step_ = static_cast<int>(node_->get_parameter(name_ + ".validity.step").as_int());
-    validity_max_checks_ = static_cast<int>(node_->get_parameter(name_ + ".validity.max_checks").as_int());
-    validity_timeout_ms_ = static_cast<int>(node_->get_parameter(name_ + ".validity.timeout_ms").as_int());
-    state_validity_service_name_ = node_->get_parameter(name_ + ".validity.state_validity_service").as_string();
+    const auto yaw_mode_s = m_node->get_parameter(m_name + ".yaw_mode").as_string();
+    const auto fixed_yaw = m_node->get_parameter(m_name + ".fixed_yaw").as_double();
 
-    move_group_interface_ = std::make_unique<MoveGroupInterface>(node_, planning_group_);
-    move_group_interface_->setStateValidityServiceName(state_validity_service_name_);
-    move_group_interface_->setPlanningParameters(planning_time_, planning_attempts_);
-    move_group_interface_->setPlannerIds(pipeline_id, planner_id);
-    move_group_interface_->setWorkspaceConstraints(min_x, min_y, min_z, max_x, max_y, max_z);
+    const auto min_x = m_node->get_parameter(m_name + ".workspace.min_x").as_double();
+    const auto min_y = m_node->get_parameter(m_name + ".workspace.min_y").as_double();
+    const auto min_z = m_node->get_parameter(m_name + ".workspace.min_z").as_double();
+    const auto max_x = m_node->get_parameter(m_name + ".workspace.max_x").as_double();
+    const auto max_y = m_node->get_parameter(m_name + ".workspace.max_y").as_double();
+    const auto max_z = m_node->get_parameter(m_name + ".workspace.max_z").as_double();
+
+    m_validity_step = static_cast<int>(m_node->get_parameter(m_name + ".validity.step").as_int());
+    m_validity_max_checks = static_cast<int>(m_node->get_parameter(m_name + ".validity.max_checks").as_int());
+    m_validity_timeout_ms = static_cast<int>(m_node->get_parameter(m_name + ".validity.timeout_ms").as_int());
+    m_state_validity_service_name = m_node->get_parameter(m_name + ".validity.state_validity_service").as_string();
+
+    m_move_group_interface = std::make_unique<MoveGroupInterface>(m_node, m_planning_group);
+    m_move_group_interface->setStateValidityServiceName(m_state_validity_service_name);
+    m_move_group_interface->setPlanningParameters(m_planning_time, m_planning_attempts);
+    m_move_group_interface->setPlannerIds(pipeline_id, planner_id);
+    m_move_group_interface->setWorkspaceConstraints(min_x, min_y, min_z, max_x, max_y, max_z);
 
     if (yaw_mode_s == "fixed") {
-        move_group_interface_->setYawMode(YawMode::Fixed, fixed_yaw);
+        m_move_group_interface->setYawMode(YawMode::Fixed, fixed_yaw);
     } else if (yaw_mode_s == "directional") {
-        move_group_interface_->setYawMode(YawMode::Directional, 0.0);
+        m_move_group_interface->setYawMode(YawMode::Directional, 0.0);
     } else {
-        move_group_interface_->setYawMode(YawMode::Keep, 0.0);
+        m_move_group_interface->setYawMode(YawMode::Keep, 0.0);
     }
 
-    active_ = false;
+    m_active = false;
 }
 
 void MoveItGlobalPlanner::cleanup() {
-    move_group_interface_.reset();
-    active_ = false;
+    m_move_group_interface.reset();
+    m_active = false;
 }
 
-void MoveItGlobalPlanner::activate() { active_ = true; }
+void MoveItGlobalPlanner::activate() { m_active = true; }
 
-void MoveItGlobalPlanner::deactivate() { active_ = false; }
+void MoveItGlobalPlanner::deactivate() { m_active = false; }
 
 bool MoveItGlobalPlanner::isPathValid(const nav_msgs::msg::Path& path, std::vector<int32_t>& invalid_pose_indices) {
     invalid_pose_indices.clear();
 
-    if (!active_ || !node_ || !move_group_interface_) {
+    if (!m_active || !m_node || !m_move_group_interface) {
         return true;
     }
 
@@ -159,10 +159,10 @@ bool MoveItGlobalPlanner::isPathValid(const nav_msgs::msg::Path& path, std::vect
         return true;
     }
 
-    const auto timeout = std::chrono::milliseconds(std::max(0, validity_timeout_ms_));
+    const auto timeout = std::chrono::milliseconds(std::max(0, m_validity_timeout_ms));
 
-    const int step = std::max(1, validity_step_);
-    const int max_checks = std::max(1, validity_max_checks_);
+    const int step = std::max(1, m_validity_step);
+    const int max_checks = std::max(1, m_validity_max_checks);
 
     int checks = 0;
     for (size_t i = 0; i < path.poses.size(); i += static_cast<size_t>(step)) {
@@ -170,7 +170,7 @@ bool MoveItGlobalPlanner::isPathValid(const nav_msgs::msg::Path& path, std::vect
             break;
         }
 
-        if (!move_group_interface_->isPoseValid(path.poses[i], timeout)) {
+        if (!m_move_group_interface->isPoseValid(path.poses[i], timeout)) {
             invalid_pose_indices.push_back(static_cast<int32_t>(i));
             return false;
         }
@@ -192,7 +192,7 @@ bool MoveItGlobalPlanner::validatePose(const geometry_msgs::msg::PoseStamped& po
 nav_msgs::msg::Path MoveItGlobalPlanner::toPath(const std::vector<geometry_msgs::msg::PoseStamped>& poses,
                                                 const std::string& frame_id) const {
     nav_msgs::msg::Path out;
-    out.header.stamp = node_->now();
+    out.header.stamp = m_node->now();
     out.header.frame_id = frame_id;
     out.poses = poses;
 
@@ -208,10 +208,10 @@ nav_msgs::msg::Path MoveItGlobalPlanner::createPlan(const geometry_msgs::msg::Po
                                                     const geometry_msgs::msg::PoseStamped& goal_in,
                                                     std::function<bool()> cancel_checker) {
     nav_msgs::msg::Path empty;
-    empty.header.stamp = node_ ? node_->now() : rclcpp::Time(0);
-    empty.header.frame_id = global_frame_;
+    empty.header.stamp = m_node ? m_node->now() : rclcpp::Time(0);
+    empty.header.frame_id = m_global_frame;
 
-    if (!active_ || !node_ || !move_group_interface_) {
+    if (!m_active || !m_node || !m_move_group_interface) {
         return empty;
     }
 
@@ -226,10 +226,10 @@ nav_msgs::msg::Path MoveItGlobalPlanner::createPlan(const geometry_msgs::msg::Po
     geometry_msgs::msg::PoseStamped goal = goal_in;
 
     try {
-        if (tf_) {
-            const auto timeout = tf2::durationFromSec(transform_tolerance_);
-            if (!goal.header.frame_id.empty() && goal.header.frame_id != global_frame_) {
-                goal = tf_->transform(goal, global_frame_, timeout);
+        if (m_tf) {
+            const auto timeout = tf2::durationFromSec(m_transform_tolerance);
+            if (!goal.header.frame_id.empty() && goal.header.frame_id != m_global_frame) {
+                goal = m_tf->transform(goal, m_global_frame, timeout);
             }
         }
     } catch (const tf2::TransformException&) {
@@ -240,12 +240,12 @@ nav_msgs::msg::Path MoveItGlobalPlanner::createPlan(const geometry_msgs::msg::Po
         return empty;
     }
 
-    const auto poses = move_group_interface_->plan(goal, cancel_checker);
+    const auto poses = m_move_group_interface->plan(goal, cancel_checker);
     if (poses.empty()) {
         return empty;
     }
 
-    return toPath(poses, global_frame_);
+    return toPath(poses, m_global_frame);
 }
 
 } // namespace nav3d_planner_plugin_moveit

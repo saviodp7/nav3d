@@ -8,14 +8,14 @@ namespace nav3d_behavior_tree {
 GloballyUpdatedGoalCondition::GloballyUpdatedGoalCondition(const std::string& condition_name,
                                                            const BT::NodeConfiguration& conf)
     : BT::ConditionNode(condition_name, conf), first_time(true) {
-    node_ = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
+    m_node = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
 }
 
 BT::NodeStatus GloballyUpdatedGoalCondition::tick() {
     if (first_time) {
         first_time = false;
-        BT::getInputOrBlackboard("goals", goals_);
-        BT::getInputOrBlackboard("goal", goal_);
+        BT::getInputOrBlackboard("goals", m_goals);
+        BT::getInputOrBlackboard("goal", m_goal);
         return BT::NodeStatus::SUCCESS;
     }
 
@@ -24,9 +24,9 @@ BT::NodeStatus GloballyUpdatedGoalCondition::tick() {
     geometry_msgs::msg::PoseStamped current_goal;
     BT::getInputOrBlackboard("goal", current_goal);
 
-    if (goal_ != current_goal || goals_ != current_goals) {
-        goal_ = current_goal;
-        goals_ = current_goals;
+    if (m_goal != current_goal || m_goals != current_goals) {
+        m_goal = current_goal;
+        m_goals = current_goals;
         return BT::NodeStatus::SUCCESS;
     }
 

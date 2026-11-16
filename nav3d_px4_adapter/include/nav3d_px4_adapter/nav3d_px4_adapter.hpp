@@ -70,67 +70,67 @@ class Nav3dPx4Adapter final : public rclcpp::Node {
 
     void fillPositionVelocityFields(px4_msgs::msg::TrajectorySetpoint& msg);
 
-    rclcpp::Logger logger_{rclcpp::get_logger("nav3d_px4_adapter")};
+    rclcpp::Logger m_logger{rclcpp::get_logger("nav3d_px4_adapter")};
 
-    rclcpp::Publisher<px4_msgs::msg::OffboardControlMode>::SharedPtr offboard_control_mode_pub_;
-    rclcpp::Publisher<px4_msgs::msg::TrajectorySetpoint>::SharedPtr traj_setpoint_pub_;
-    rclcpp::Publisher<px4_msgs::msg::VehicleCommand>::SharedPtr vehicle_cmd_pub_;
-    rclcpp::Publisher<nav3d_msgs::msg::VehicleState>::SharedPtr vehicle_state_pub_;
+    rclcpp::Publisher<px4_msgs::msg::OffboardControlMode>::SharedPtr m_offboard_control_mode_pub;
+    rclcpp::Publisher<px4_msgs::msg::TrajectorySetpoint>::SharedPtr m_traj_setpoint_pub;
+    rclcpp::Publisher<px4_msgs::msg::VehicleCommand>::SharedPtr m_vehicle_cmd_pub;
+    rclcpp::Publisher<nav3d_msgs::msg::VehicleState>::SharedPtr m_vehicle_state_pub;
 
-    rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;
-    rclcpp::Subscription<px4_msgs::msg::VehicleLocalPosition>::SharedPtr vehicle_local_pos_sub_;
-    rclcpp::Subscription<px4_msgs::msg::VehicleStatus>::SharedPtr vehicle_status_sub_;
-    rclcpp::Subscription<px4_msgs::msg::VehicleLandDetected>::SharedPtr vehicle_land_detected_sub_;
-    rclcpp::Subscription<nav3d_msgs::msg::TrajectoryPoint>::SharedPtr waypoint_sub_;
-    std::unique_ptr<VioOdometryBridge> odometry_bridge_;
+    rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr m_odom_sub;
+    rclcpp::Subscription<px4_msgs::msg::VehicleLocalPosition>::SharedPtr m_vehicle_local_pos_sub;
+    rclcpp::Subscription<px4_msgs::msg::VehicleStatus>::SharedPtr m_vehicle_status_sub;
+    rclcpp::Subscription<px4_msgs::msg::VehicleLandDetected>::SharedPtr m_vehicle_land_detected_sub;
+    rclcpp::Subscription<nav3d_msgs::msg::TrajectoryPoint>::SharedPtr m_waypoint_sub;
+    std::unique_ptr<VioOdometryBridge> m_odometry_bridge;
 
-    rclcpp::TimerBase::SharedPtr timer_;
-    rclcpp::TimerBase::SharedPtr vehicle_state_timer_;
+    rclcpp::TimerBase::SharedPtr m_timer;
+    rclcpp::TimerBase::SharedPtr m_vehicle_state_timer;
 
-    nav_msgs::msg::Odometry::SharedPtr current_odom_;
-    px4_msgs::msg::VehicleLocalPosition::SharedPtr current_local_pos_;
-    px4_msgs::msg::VehicleStatus vehicle_status_{};
-    std::optional<px4_msgs::msg::VehicleLandDetected> vehicle_land_detected_;
-    nav3d_msgs::msg::VehicleState vehicle_state_{};
-    std::optional<std::chrono::steady_clock::time_point> vehicle_status_received_at_;
-    std::optional<std::chrono::steady_clock::time_point> vehicle_land_detected_received_at_;
-    double vehicle_status_timeout_s_{2.0};
-    double vehicle_land_detected_timeout_s_{2.0};
-    double vehicle_state_rate_hz_{2.0};
+    nav_msgs::msg::Odometry::SharedPtr m_current_odom;
+    px4_msgs::msg::VehicleLocalPosition::SharedPtr m_current_local_pos;
+    px4_msgs::msg::VehicleStatus m_vehicle_status{};
+    std::optional<px4_msgs::msg::VehicleLandDetected> m_vehicle_land_detected;
+    nav3d_msgs::msg::VehicleState m_vehicle_state{};
+    std::optional<std::chrono::steady_clock::time_point> m_vehicle_status_received_at;
+    std::optional<std::chrono::steady_clock::time_point> m_vehicle_land_detected_received_at;
+    double m_vehicle_status_timeout_s{2.0};
+    double m_vehicle_land_detected_timeout_s{2.0};
+    double m_vehicle_state_rate_hz{2.0};
 
-    Offset odom_to_px4_offset_{};
-    double offset_alpha_{0.01};
+    Offset m_odom_to_px4_offset{};
+    double m_offset_alpha{0.01};
 
-    std::shared_ptr<px4_msgs::msg::TrajectorySetpoint> current_waypoint_ned_;
-    std::optional<EnuSetpoint> last_valid_setpoint_enu_;
-    rclcpp::Time last_waypoint_time_{rclcpp::Time(0, 0, RCL_ROS_TIME)};
-    double waypoint_timeout_s_{1.0};
+    std::shared_ptr<px4_msgs::msg::TrajectorySetpoint> m_current_waypoint_ned;
+    std::optional<EnuSetpoint> m_last_valid_setpoint_enu;
+    rclcpp::Time m_last_waypoint_time{rclcpp::Time(0, 0, RCL_ROS_TIME)};
+    double m_waypoint_timeout_s{1.0};
 
-    std::optional<EnuSetpoint> takeoff_start_enu_;
-    std::optional<double> takeoff_target_altitude_;
-    bool takeoff_completed_{false};
-    double takeoff_altitude_{1.0};
-    double altitude_tolerance_{0.1};
+    std::optional<EnuSetpoint> m_takeoff_start_enu;
+    std::optional<double> m_takeoff_target_altitude;
+    bool m_takeoff_completed{false};
+    double m_takeoff_altitude{1.0};
+    double m_altitude_tolerance{0.1};
 
-    std::atomic<uint64_t> offboard_setpoint_counter_{0};
-    double control_rate_hz_{50.0};
-    double offboard_warmup_s_{1.0};
-    double offboard_command_retry_s_{1.0};
-    bool offboard_command_sent_{false};
-    rclcpp::Time last_offboard_command_time_{rclcpp::Time(0, 0, RCL_ROS_TIME)};
+    std::atomic<uint64_t> m_offboard_setpoint_counter{0};
+    double m_control_rate_hz{50.0};
+    double m_offboard_warmup_s{1.0};
+    double m_offboard_command_retry_s{1.0};
+    bool m_offboard_command_sent{false};
+    rclcpp::Time m_last_offboard_command_time{rclcpp::Time(0, 0, RCL_ROS_TIME)};
 
-    std::string odom_topic_{"/odom"};
-    std::string control_frame_{"odom"};
-    std::string waypoint_topic_{"uav/waypoint"};
-    std::string vehicle_state_topic_{"uav/state"};
+    std::string m_odom_topic{"/odom"};
+    std::string m_control_frame{"odom"};
+    std::string m_waypoint_topic{"uav/waypoint"};
+    std::string m_vehicle_state_topic{"uav/state"};
 
-    std::string fmu_in_offboard_control_mode_{"/fmu/in/offboard_control_mode"};
-    std::string fmu_in_traj_setpoint_{"/fmu/in/trajectory_setpoint"};
-    std::string fmu_in_vehicle_command_{"/fmu/in/vehicle_command"};
+    std::string m_fmu_in_offboard_control_mode{"/fmu/in/offboard_control_mode"};
+    std::string m_fmu_in_traj_setpoint{"/fmu/in/trajectory_setpoint"};
+    std::string m_fmu_in_vehicle_command{"/fmu/in/vehicle_command"};
 
-    std::string fmu_out_vehicle_status_{"/fmu/out/vehicle_status_v1"};
-    std::string fmu_out_vehicle_land_detected_{"/fmu/out/vehicle_land_detected"};
-    std::string fmu_out_vehicle_local_position_{"/fmu/out/vehicle_local_position"};
+    std::string m_fmu_out_vehicle_status{"/fmu/out/vehicle_status_v1"};
+    std::string m_fmu_out_vehicle_land_detected{"/fmu/out/vehicle_land_detected"};
+    std::string m_fmu_out_vehicle_local_position{"/fmu/out/vehicle_local_position"};
 };
 
 } // namespace nav3d_px4_adapter

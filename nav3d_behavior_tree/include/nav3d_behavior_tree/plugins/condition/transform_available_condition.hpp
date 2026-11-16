@@ -28,13 +28,13 @@ class TransformAvailableCondition : public BT::ConditionNode {
     }
 
   private:
-    rclcpp::Node::SharedPtr node_;
-    std::shared_ptr<tf2_ros::Buffer> tf_;
+    rclcpp::Node::SharedPtr m_node;
+    std::shared_ptr<tf2_ros::Buffer> m_tf;
 
-    std::atomic<bool> was_found_;
+    std::atomic<bool> m_was_found;
 
-    std::string child_frame_;
-    std::string parent_frame_;
+    std::string m_child_frame;
+    std::string m_parent_frame;
 };
 
 } // namespace nav3d_behavior_tree

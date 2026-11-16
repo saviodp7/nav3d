@@ -11,8 +11,8 @@ GoalUpdatedCondition::GoalUpdatedCondition(const std::string& condition_name, co
 BT::NodeStatus GoalUpdatedCondition::tick() {
     const bool was_active = BT::isStatusActive(status());
     if (!was_active) {
-        BT::getInputOrBlackboard("goals", goals_);
-        BT::getInputOrBlackboard("goal", goal_);
+        BT::getInputOrBlackboard("goals", m_goals);
+        BT::getInputOrBlackboard("goal", m_goal);
         return BT::NodeStatus::FAILURE;
     }
 
@@ -21,9 +21,9 @@ BT::NodeStatus GoalUpdatedCondition::tick() {
     BT::getInputOrBlackboard("goals", current_goals);
     BT::getInputOrBlackboard("goal", current_goal);
 
-    if (goal_ != current_goal || goals_ != current_goals) {
-        goal_ = current_goal;
-        goals_ = current_goals;
+    if (m_goal != current_goal || m_goals != current_goals) {
+        m_goal = current_goal;
+        m_goals = current_goals;
         return BT::NodeStatus::SUCCESS;
     }
 

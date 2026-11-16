@@ -57,82 +57,82 @@ ControllerServer::~ControllerServer() = default;
 nav3d_util::CallbackReturn ControllerServer::on_configure(const rclcpp_lifecycle::State& state) {
     (void)state;
 
-    controller_frequency_ = get_parameter("controller_frequency").as_double();
-    waypoint_topic_ = get_parameter("waypoint_topic").as_string();
+    m_controller_frequency = get_parameter("controller_frequency").as_double();
+    m_waypoint_topic = get_parameter("waypoint_topic").as_string();
 
-    global_frame_ = get_parameter("global_frame").as_string();
-    control_frame_ = get_parameter("control_frame").as_string();
-    robot_base_frame_ = get_parameter("robot_base_frame").as_string();
-    transform_tolerance_ = get_parameter("transform_tolerance").as_double();
-    if (control_frame_.empty()) {
+    m_global_frame = get_parameter("global_frame").as_string();
+    m_control_frame = get_parameter("control_frame").as_string();
+    m_robot_base_frame = get_parameter("robot_base_frame").as_string();
+    m_transform_tolerance = get_parameter("transform_tolerance").as_double();
+    if (m_control_frame.empty()) {
         RCLCPP_ERROR(get_logger(), "control_frame must be nonempty");
         return nav3d_util::CallbackReturn::FAILURE;
     }
 
-    xyz_goal_tolerance_ = get_parameter("xyz_goal_tolerance").as_double();
-    yaw_goal_tolerance_ = get_parameter("yaw_goal_tolerance").as_double();
+    m_xyz_goal_tolerance = get_parameter("xyz_goal_tolerance").as_double();
+    m_yaw_goal_tolerance = get_parameter("yaw_goal_tolerance").as_double();
 
-    default_speed_limit_ = get_parameter("default_speed_limit").as_double();
-    speed_limit_ = default_speed_limit_;
+    m_default_speed_limit = get_parameter("default_speed_limit").as_double();
+    m_speed_limit = m_default_speed_limit;
 
-    slowdown_distance_ = get_parameter("slowdown_distance").as_double();
-    min_speed_ = get_parameter("min_speed").as_double();
+    m_slowdown_distance = get_parameter("slowdown_distance").as_double();
+    m_min_speed = get_parameter("min_speed").as_double();
 
     std::string speed_limit_topic = get_parameter("speed_limit_topic").as_string();
 
     auto qos = rclcpp::QoS(rclcpp::KeepLast(1)).best_effort().durability_volatile();
-    waypoint_pub_ = create_publisher<nav3d_msgs::msg::TrajectoryPoint>(waypoint_topic_, qos);
+    m_waypoint_pub = create_publisher<nav3d_msgs::msg::TrajectoryPoint>(m_waypoint_topic, qos);
 
-    tf_buffer_ = std::make_shared<tf2_ros::Buffer>(get_clock());
+    m_tf_buffer = std::make_shared<tf2_ros::Buffer>(get_clock());
     auto timer_interface =
         std::make_shared<tf2_ros::CreateTimerROS>(get_node_base_interface(), get_node_timers_interface());
-    tf_buffer_->setCreateTimerInterface(timer_interface);
-    tf_buffer_->setUsingDedicatedThread(true);
-    tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_, this, false);
+    m_tf_buffer->setCreateTimerInterface(timer_interface);
+    m_tf_buffer->setUsingDedicatedThread(true);
+    m_tf_listener = std::make_shared<tf2_ros::TransformListener>(*m_tf_buffer, this, false);
 
     try {
         rcl_action_server_options_t server_options = rcl_action_server_get_default_options();
 
-        action_server_ = std::make_unique<ActionServer>(shared_from_this(), "follow_path",
-                                                        std::bind(&ControllerServer::computeControl, this), nullptr,
-                                                        std::chrono::milliseconds(500), true, server_options);
+        m_action_server = std::make_unique<ActionServer>(shared_from_this(), "follow_path",
+                                                         std::bind(&ControllerServer::computeControl, this), nullptr,
+                                                         std::chrono::milliseconds(500), true, server_options);
     } catch (const std::exception& e) {
         RCLCPP_ERROR(get_logger(), "Error creating follow_path action server: %s", e.what());
         on_cleanup(state);
         return nav3d_util::CallbackReturn::FAILURE;
     }
 
-    speed_limit_sub_ = create_subscription<nav3d_msgs::msg::SpeedLimit>(
+    m_speed_limit_sub = create_subscription<nav3d_msgs::msg::SpeedLimit>(
         speed_limit_topic, rclcpp::QoS(10),
         std::bind(&ControllerServer::speedLimitCallback, this, std::placeholders::_1));
 
-    current_path_.clear();
-    current_waypoint_index_ = 0;
+    m_current_path.clear();
+    m_current_waypoint_index = 0;
 
     return nav3d_util::CallbackReturn::SUCCESS;
 }
 
 nav3d_util::CallbackReturn ControllerServer::on_activate(const rclcpp_lifecycle::State&) {
-    action_server_->activate();
+    m_action_server->activate();
     createBond();
     return nav3d_util::CallbackReturn::SUCCESS;
 }
 
 nav3d_util::CallbackReturn ControllerServer::on_deactivate(const rclcpp_lifecycle::State&) {
-    action_server_->deactivate();
+    m_action_server->deactivate();
     destroyBond();
     return nav3d_util::CallbackReturn::SUCCESS;
 }
 
 nav3d_util::CallbackReturn ControllerServer::on_cleanup(const rclcpp_lifecycle::State&) {
-    action_server_.reset();
-    waypoint_pub_.reset();
-    speed_limit_sub_.reset();
-    tf_listener_.reset();
-    tf_buffer_.reset();
+    m_action_server.reset();
+    m_waypoint_pub.reset();
+    m_speed_limit_sub.reset();
+    m_tf_listener.reset();
+    m_tf_buffer.reset();
 
-    current_path_.clear();
-    current_waypoint_index_ = 0;
+    m_current_path.clear();
+    m_current_waypoint_index = 0;
 
     return nav3d_util::CallbackReturn::SUCCESS;
 }
@@ -143,41 +143,41 @@ nav3d_util::CallbackReturn ControllerServer::on_shutdown(const rclcpp_lifecycle:
 
 void ControllerServer::computeControl() {
     try {
-        auto goal = action_server_->get_current_goal();
+        auto goal = m_action_server->get_current_goal();
         if (!goal) {
-            action_server_->terminate_all();
+            m_action_server->terminate_all();
             return;
         }
 
         generateTimedTrajectory(goal->path);
 
-        last_valid_cmd_time_ = now();
-        rclcpp::WallRate loop_rate(controller_frequency_);
+        m_last_valid_cmd_time = now();
+        rclcpp::WallRate loop_rate(m_controller_frequency);
 
         while (rclcpp::ok()) {
             const auto start_time = now();
 
-            if (!action_server_ || !action_server_->is_server_active()) {
+            if (!m_action_server || !m_action_server->is_server_active()) {
                 return;
             }
 
-            if (action_server_->is_cancel_requested()) {
-                action_server_->terminate_all();
+            if (m_action_server->is_cancel_requested()) {
+                m_action_server->terminate_all();
                 return;
             }
 
-            if (action_server_->is_preempt_requested()) {
-                action_server_->accept_pending_goal();
-                goal = action_server_->get_current_goal();
+            if (m_action_server->is_preempt_requested()) {
+                m_action_server->accept_pending_goal();
+                goal = m_action_server->get_current_goal();
                 if (!goal) {
-                    action_server_->terminate_all();
+                    m_action_server->terminate_all();
                     return;
                 }
 
-                current_path_.clear();
-                current_waypoint_index_ = 0;
+                m_current_path.clear();
+                m_current_waypoint_index = 0;
                 generateTimedTrajectory(goal->path);
-                last_valid_cmd_time_ = now();
+                m_last_valid_cmd_time = now();
             }
 
             auto cmd = getCurrentCommand();
@@ -186,14 +186,14 @@ void ControllerServer::computeControl() {
                 cmd->acceleration_valid = false;
                 transformCommandToControlFrame(*cmd);
                 cmd->header.stamp = now();
-                cmd->header.frame_id = control_frame_;
-                waypoint_pub_->publish(*cmd);
+                cmd->header.frame_id = m_control_frame;
+                m_waypoint_pub->publish(*cmd);
             }
 
             if (isGoalReached()) {
-                current_path_.clear();
-                current_waypoint_index_ = 0;
-                action_server_->succeeded_current();
+                m_current_path.clear();
+                m_current_waypoint_index = 0;
+                m_action_server->succeeded_current();
                 return;
             }
 
@@ -201,48 +201,48 @@ void ControllerServer::computeControl() {
             if (!loop_rate.sleep()) {
                 const double hz = cycle.seconds() > 0.0 ? 1.0 / cycle.seconds() : 0.0;
                 RCLCPP_WARN(get_logger(), "Control loop missed rate %.4f Hz (current ~ %.4f Hz).",
-                            controller_frequency_, hz);
+                            m_controller_frequency, hz);
             }
         }
 
-        action_server_->terminate_all();
+        m_action_server->terminate_all();
         return;
 
     } catch (nav3d_core::ControllerTFError& e) {
         auto result = std::make_shared<Action::Result>();
         result->error_code = Action::Result::TF_ERROR;
         result->error_msg = e.what();
-        action_server_->terminate_current(result);
+        m_action_server->terminate_current(result);
         return;
     } catch (nav3d_core::PatienceExceeded& e) {
         auto result = std::make_shared<Action::Result>();
         result->error_code = Action::Result::PATIENCE_EXCEEDED;
         result->error_msg = e.what();
-        action_server_->terminate_current(result);
+        m_action_server->terminate_current(result);
         return;
     } catch (nav3d_core::InvalidPath& e) {
         auto result = std::make_shared<Action::Result>();
         result->error_code = Action::Result::INVALID_PATH;
         result->error_msg = e.what();
-        action_server_->terminate_current(result);
+        m_action_server->terminate_current(result);
         return;
     } catch (nav3d_core::ControllerTimedOut& e) {
         auto result = std::make_shared<Action::Result>();
         result->error_code = Action::Result::CONTROLLER_TIMED_OUT;
         result->error_msg = e.what();
-        action_server_->terminate_current(result);
+        m_action_server->terminate_current(result);
         return;
     } catch (nav3d_core::ControllerException& e) {
         auto result = std::make_shared<Action::Result>();
         result->error_code = Action::Result::UNKNOWN;
         result->error_msg = e.what();
-        action_server_->terminate_current(result);
+        m_action_server->terminate_current(result);
         return;
     } catch (std::exception& e) {
         auto result = std::make_shared<Action::Result>();
         result->error_code = Action::Result::UNKNOWN;
         result->error_msg = e.what();
-        action_server_->terminate_current(result);
+        m_action_server->terminate_current(result);
         return;
     }
 }
@@ -251,13 +251,13 @@ void ControllerServer::generateTimedTrajectory(const nav_msgs::msg::Path& path) 
     if (path.poses.empty()) {
         throw nav3d_core::InvalidPath("Path is empty.");
     }
-    if (path.header.frame_id != global_frame_) {
-        throw nav3d_core::InvalidPath("Path frame must be " + global_frame_ + ", got " + path.header.frame_id);
+    if (path.header.frame_id != m_global_frame) {
+        throw nav3d_core::InvalidPath("Path frame must be " + m_global_frame + ", got " + path.header.frame_id);
     }
 
-    current_path_.clear();
-    current_waypoint_index_ = 0;
-    current_path_.reserve(path.poses.size());
+    m_current_path.clear();
+    m_current_waypoint_index = 0;
+    m_current_path.reserve(path.poses.size());
 
     auto poses = path.poses;
 
@@ -267,7 +267,7 @@ void ControllerServer::generateTimedTrajectory(const nav_msgs::msg::Path& path) 
     const double v = std::max(1e-3, getSpeedLimit());
 
     poses[0].header.stamp = start_time;
-    current_path_.emplace_back(start_time, poses[0]);
+    m_current_path.emplace_back(start_time, poses[0]);
 
     for (size_t i = 1; i < poses.size(); ++i) {
         const auto& p0 = poses[i - 1].pose.position;
@@ -284,38 +284,38 @@ void ControllerServer::generateTimedTrajectory(const nav_msgs::msg::Path& path) 
 
         const rclcpp::Time t = start_time + rclcpp::Duration::from_seconds(accumulated_time);
         poses[i].header.stamp = t;
-        current_path_.emplace_back(t, poses[i]);
+        m_current_path.emplace_back(t, poses[i]);
     }
 }
 
 std::optional<nav3d_msgs::msg::TrajectoryPoint> ControllerServer::getCurrentCommand() {
-    if (current_path_.size() < 1) {
+    if (m_current_path.size() < 1) {
         return std::nullopt;
     }
 
     const rclcpp::Time tnow = now();
 
-    if (tnow <= current_path_.front().first) {
+    if (tnow <= m_current_path.front().first) {
         nav3d_msgs::msg::TrajectoryPoint out;
-        out.pose = current_path_.front().second.pose;
+        out.pose = m_current_path.front().second.pose;
         out.velocity = geometry_msgs::msg::Twist{};
         return out;
     }
 
-    if (tnow >= current_path_.back().first || current_path_.size() == 1) {
+    if (tnow >= m_current_path.back().first || m_current_path.size() == 1) {
         nav3d_msgs::msg::TrajectoryPoint out;
-        out.pose = current_path_.back().second.pose;
+        out.pose = m_current_path.back().second.pose;
         out.velocity = geometry_msgs::msg::Twist{};
         return out;
     }
 
-    while (current_waypoint_index_ + 1 < current_path_.size() &&
-           tnow > current_path_[current_waypoint_index_ + 1].first) {
-        ++current_waypoint_index_;
+    while (m_current_waypoint_index + 1 < m_current_path.size() &&
+           tnow > m_current_path[m_current_waypoint_index + 1].first) {
+        ++m_current_waypoint_index;
     }
 
-    const auto& a = current_path_[current_waypoint_index_];
-    const auto& b = current_path_[current_waypoint_index_ + 1];
+    const auto& a = m_current_path[m_current_waypoint_index];
+    const auto& b = m_current_path[m_current_waypoint_index + 1];
 
     const double dt = (b.first - a.first).seconds();
     const double alpha = std::clamp((tnow - a.first).seconds() / std::max(1e-6, dt), 0.0, 1.0);
@@ -345,13 +345,13 @@ std::optional<nav3d_msgs::msg::TrajectoryPoint> ControllerServer::getCurrentComm
     const double dyaw = angles::shortest_angular_distance(yaw0, yaw1);
     tw.angular.z = dyaw / std::max(1e-6, dt);
 
-    const auto& goal = current_path_.back().second.pose.position;
+    const auto& goal = m_current_path.back().second.pose.position;
     const double dxg = goal.x - pose.position.x;
     const double dyg = goal.y - pose.position.y;
     const double dzg = goal.z - pose.position.z;
     const double dist_to_goal = std::sqrt(dxg * dxg + dyg * dyg + dzg * dzg);
 
-    const double dslow = std::max(1e-3, slowdown_distance_);
+    const double dslow = std::max(1e-3, m_slowdown_distance);
     const double scale = std::clamp(dist_to_goal / dslow, 0.0, 1.0);
 
     tw.linear.x *= scale;
@@ -359,16 +359,16 @@ std::optional<nav3d_msgs::msg::TrajectoryPoint> ControllerServer::getCurrentComm
     tw.linear.z *= scale;
     tw.angular.z *= scale;
 
-    if (dist_to_goal <= xyz_goal_tolerance_) {
+    if (dist_to_goal <= m_xyz_goal_tolerance) {
         tw.linear.x = 0.0;
         tw.linear.y = 0.0;
         tw.linear.z = 0.0;
         tw.angular.z = 0.0;
-    } else if (min_speed_ > 0.0) {
+    } else if (m_min_speed > 0.0) {
         const double vmag =
             std::sqrt(tw.linear.x * tw.linear.x + tw.linear.y * tw.linear.y + tw.linear.z * tw.linear.z);
-        if (vmag > 1e-6 && vmag < min_speed_) {
-            const double k = min_speed_ / vmag;
+        if (vmag > 1e-6 && vmag < m_min_speed) {
+            const double k = m_min_speed / vmag;
             tw.linear.x *= k;
             tw.linear.y *= k;
             tw.linear.z *= k;
@@ -383,10 +383,10 @@ std::optional<nav3d_msgs::msg::TrajectoryPoint> ControllerServer::getCurrentComm
 
 void ControllerServer::transformCommandToControlFrame(nav3d_msgs::msg::TrajectoryPoint& command) {
     tf2::Transform transform;
-    if (!nav3d_util::getTransform(global_frame_, control_frame_, tf2::durationFromSec(transform_tolerance_), tf_buffer_,
-                                  transform)) {
-        throw nav3d_core::ControllerTFError("Unable to transform command from " + global_frame_ + " to " +
-                                            control_frame_);
+    if (!nav3d_util::getTransform(m_global_frame, m_control_frame, tf2::durationFromSec(m_transform_tolerance),
+                                  m_tf_buffer, transform)) {
+        throw nav3d_core::ControllerTFError("Unable to transform command from " + m_global_frame + " to " +
+                                            m_control_frame);
     }
 
     const tf2::Vector3 position(command.pose.position.x, command.pose.position.y, command.pose.position.z);
@@ -417,20 +417,20 @@ void ControllerServer::transformCommandToControlFrame(nav3d_msgs::msg::Trajector
 }
 
 bool ControllerServer::isGoalReached() {
-    if (!tf_buffer_) {
+    if (!m_tf_buffer) {
         return false;
     }
-    if (current_path_.empty()) {
+    if (m_current_path.empty()) {
         return false;
     }
 
     geometry_msgs::msg::PoseStamped current_pose;
-    if (!nav3d_util::getCurrentPose(current_pose, *tf_buffer_, global_frame_, robot_base_frame_,
-                                    transform_tolerance_)) {
+    if (!nav3d_util::getCurrentPose(current_pose, *m_tf_buffer, m_global_frame, m_robot_base_frame,
+                                    m_transform_tolerance)) {
         return false;
     }
 
-    const auto& goal_pose = current_path_.back().second.pose;
+    const auto& goal_pose = m_current_path.back().second.pose;
     const auto& cur_pose = current_pose.pose;
 
     const double dx = cur_pose.position.x - goal_pose.position.x;
@@ -438,7 +438,7 @@ bool ControllerServer::isGoalReached() {
     const double dz = cur_pose.position.z - goal_pose.position.z;
     const double dist = std::sqrt(dx * dx + dy * dy + dz * dz);
 
-    if (dist > xyz_goal_tolerance_) {
+    if (dist > m_xyz_goal_tolerance) {
         return false;
     }
 
@@ -446,14 +446,14 @@ bool ControllerServer::isGoalReached() {
     const double goal_yaw = tf2::getYaw(goal_pose.orientation);
     const double dyaw = angles::shortest_angular_distance(cur_yaw, goal_yaw);
 
-    return std::fabs(dyaw) <= yaw_goal_tolerance_;
+    return std::fabs(dyaw) <= m_yaw_goal_tolerance;
 }
 
 void ControllerServer::speedLimitCallback(const nav3d_msgs::msg::SpeedLimit::SharedPtr msg) {
     if (msg->speed_limit > 0.0) {
-        speed_limit_ = msg->speed_limit;
+        m_speed_limit = msg->speed_limit;
     } else {
-        speed_limit_ = default_speed_limit_;
+        m_speed_limit = m_default_speed_limit;
     }
 }
 

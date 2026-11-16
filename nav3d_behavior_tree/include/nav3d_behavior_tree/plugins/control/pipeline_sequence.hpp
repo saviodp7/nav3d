@@ -20,7 +20,7 @@ class PipelineSequence : public BT::ControlNode {
   protected:
     BT::NodeStatus tick() override;
 
-    std::size_t last_child_ticked_ = 0;
+    std::size_t m_last_child_ticked = 0;
 };
 
 } // namespace nav3d_behavior_tree

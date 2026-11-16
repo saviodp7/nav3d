@@ -20,21 +20,21 @@ template <class ServiceT> class BtServiceNode : public BT::ActionNodeBase {
   public:
     BtServiceNode(const std::string& service_node_name, const BT::NodeConfiguration& conf,
                   const std::string& service_name = "")
-        : BT::ActionNodeBase(service_node_name, conf), service_name_(service_name),
-          service_node_name_(service_node_name) {
+        : BT::ActionNodeBase(service_node_name, conf), m_service_name(service_name),
+          m_service_node_name(service_node_name) {
         initialize();
 
-        request_ = std::make_shared<typename ServiceT::Request>();
+        m_request = std::make_shared<typename ServiceT::Request>();
 
-        RCLCPP_DEBUG(node_->get_logger(), "Waiting for \"%s\" service", service_name_.c_str());
+        RCLCPP_DEBUG(m_node->get_logger(), "Waiting for \"%s\" service", m_service_name.c_str());
 
-        if (!service_client_->wait_for_service(wait_for_service_timeout_)) {
-            RCLCPP_ERROR(node_->get_logger(), "\"%s\" service server not available after waiting for %.2fs",
-                         service_name_.c_str(), wait_for_service_timeout_.count() / 1000.0);
-            throw std::runtime_error(std::string("Service server ") + service_name_ + std::string(" not available"));
+        if (!m_service_client->wait_for_service(m_wait_for_service_timeout)) {
+            RCLCPP_ERROR(m_node->get_logger(), "\"%s\" service server not available after waiting for %.2fs",
+                         m_service_name.c_str(), m_wait_for_service_timeout.count() / 1000.0);
+            throw std::runtime_error(std::string("Service server ") + m_service_name + std::string(" not available"));
         }
 
-        RCLCPP_DEBUG(node_->get_logger(), "\"%s\" BtServiceNode initialized", service_node_name_.c_str());
+        RCLCPP_DEBUG(m_node->get_logger(), "\"%s\" BtServiceNode initialized", m_service_node_name.c_str());
     }
 
     BtServiceNode() = delete;
@@ -43,11 +43,11 @@ template <class ServiceT> class BtServiceNode : public BT::ActionNodeBase {
 
     void initialize() {
         auto bt_loop_duration = config().blackboard->template get<std::chrono::milliseconds>("bt_loop_duration");
-        getInputOrBlackboard("server_timeout", server_timeout_);
-        wait_for_service_timeout_ =
+        getInputOrBlackboard("server_timeout", m_server_timeout);
+        m_wait_for_service_timeout =
             config().blackboard->template get<std::chrono::milliseconds>("wait_for_service_timeout");
 
-        max_timeout_ = std::chrono::duration_cast<std::chrono::milliseconds>(bt_loop_duration * 0.5);
+        m_max_timeout = std::chrono::duration_cast<std::chrono::milliseconds>(bt_loop_duration * 0.5);
 
         createROSInterfaces();
     }
@@ -55,10 +55,10 @@ template <class ServiceT> class BtServiceNode : public BT::ActionNodeBase {
     void createROSInterfaces() {
         std::string service_new;
         getInput("service_name", service_new);
-        if (service_new != service_name_ || !service_client_) {
-            service_name_ = service_new;
-            node_ = config().blackboard->template get<rclcpp::Node::SharedPtr>("node");
-            service_client_ = std::make_shared<nav3d_util::ServiceClient<ServiceT>>(service_name_, node_, true);
+        if (service_new != m_service_name || !m_service_client) {
+            m_service_name = service_new;
+            m_node = config().blackboard->template get<rclcpp::Node::SharedPtr>("node");
+            m_service_client = std::make_shared<nav3d_util::ServiceClient<ServiceT>>(m_service_name, m_node, true);
         }
     }
 
@@ -76,27 +76,27 @@ template <class ServiceT> class BtServiceNode : public BT::ActionNodeBase {
             initialize();
         }
 
-        if (!request_sent_) {
-            should_send_request_ = true;
+        if (!m_request_sent) {
+            m_should_send_request = true;
 
-            request_ = std::make_shared<typename ServiceT::Request>();
+            m_request = std::make_shared<typename ServiceT::Request>();
 
             on_tick();
 
-            if (!should_send_request_) {
+            if (!m_should_send_request) {
                 return BT::NodeStatus::FAILURE;
             }
 
-            future_result_ = service_client_->async_call(request_);
-            sent_time_ = node_->now();
-            request_sent_ = true;
+            m_future_result = m_service_client->async_call(m_request);
+            m_sent_time = m_node->now();
+            m_request_sent = true;
         }
 
         return check_future();
     }
 
     void halt() override {
-        request_sent_ = false;
+        m_request_sent = false;
         resetStatus();
     }
 
@@ -107,29 +107,29 @@ template <class ServiceT> class BtServiceNode : public BT::ActionNodeBase {
     }
 
     virtual BT::NodeStatus check_future() {
-        auto elapsed = (node_->now() - sent_time_).template to_chrono<std::chrono::milliseconds>();
-        auto remaining = server_timeout_ - elapsed;
+        auto elapsed = (m_node->now() - m_sent_time).template to_chrono<std::chrono::milliseconds>();
+        auto remaining = m_server_timeout - elapsed;
 
         if (remaining > std::chrono::milliseconds(0)) {
-            auto timeout = remaining > max_timeout_ ? max_timeout_ : remaining;
+            auto timeout = remaining > m_max_timeout ? m_max_timeout : remaining;
 
-            auto rc = service_client_->spin_until_complete(future_result_, timeout);
+            auto rc = m_service_client->spin_until_complete(m_future_result, timeout);
             if (rc == rclcpp::FutureReturnCode::SUCCESS) {
-                request_sent_ = false;
-                return on_completion(future_result_.get());
+                m_request_sent = false;
+                return on_completion(m_future_result.get());
             }
 
             if (rc == rclcpp::FutureReturnCode::TIMEOUT) {
                 on_wait_for_result();
-                elapsed = (node_->now() - sent_time_).template to_chrono<std::chrono::milliseconds>();
-                if (elapsed < server_timeout_) {
+                elapsed = (m_node->now() - m_sent_time).template to_chrono<std::chrono::milliseconds>();
+                if (elapsed < m_server_timeout) {
                     return BT::NodeStatus::RUNNING;
                 }
             }
         }
 
-        RCLCPP_WARN(node_->get_logger(), "Node timed out while executing service call to %s.", service_name_.c_str());
-        request_sent_ = false;
+        RCLCPP_WARN(m_node->get_logger(), "Node timed out while executing service call to %s.", m_service_name.c_str());
+        m_request_sent = false;
         return BT::NodeStatus::FAILURE;
     }
 
@@ -143,23 +143,23 @@ template <class ServiceT> class BtServiceNode : public BT::ActionNodeBase {
         config().blackboard->set("number_recoveries", recovery_count);
     }
 
-    std::string service_name_;
-    std::string service_node_name_;
+    std::string m_service_name;
+    std::string m_service_node_name;
 
-    typename nav3d_util::ServiceClient<ServiceT>::SharedPtr service_client_;
-    std::shared_ptr<typename ServiceT::Request> request_;
+    typename nav3d_util::ServiceClient<ServiceT>::SharedPtr m_service_client;
+    std::shared_ptr<typename ServiceT::Request> m_request;
 
-    rclcpp::Node::SharedPtr node_;
+    rclcpp::Node::SharedPtr m_node;
 
-    std::chrono::milliseconds server_timeout_;
-    std::chrono::milliseconds max_timeout_;
-    std::chrono::milliseconds wait_for_service_timeout_;
+    std::chrono::milliseconds m_server_timeout;
+    std::chrono::milliseconds m_max_timeout;
+    std::chrono::milliseconds m_wait_for_service_timeout;
 
-    std::shared_future<typename ServiceT::Response::SharedPtr> future_result_;
-    bool request_sent_{false};
-    rclcpp::Time sent_time_;
+    std::shared_future<typename ServiceT::Response::SharedPtr> m_future_result;
+    bool m_request_sent{false};
+    rclcpp::Time m_sent_time;
 
-    bool should_send_request_;
+    bool m_should_send_request;
 };
 
 } // namespace nav3d_behavior_tree

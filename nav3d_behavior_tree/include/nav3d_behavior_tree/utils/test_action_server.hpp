@@ -13,31 +13,31 @@ template <class ActionT> class TestActionServer : public rclcpp::Node {
         : Node("test_action_server", options) {
         using namespace std::placeholders;
 
-        this->action_server_ = rclcpp_action::create_server<ActionT>(
+        this->m_action_server = rclcpp_action::create_server<ActionT>(
             this->get_node_base_interface(), this->get_node_clock_interface(), this->get_node_logging_interface(),
             this->get_node_waitables_interface(), action_name, std::bind(&TestActionServer::handle_goal, this, _1, _2),
             std::bind(&TestActionServer::handle_cancel, this, _1),
             std::bind(&TestActionServer::handle_accepted, this, _1));
     }
 
-    std::shared_ptr<const typename ActionT::Goal> getCurrentGoal() const { return current_goal_; }
+    std::shared_ptr<const typename ActionT::Goal> getCurrentGoal() const { return m_current_goal; }
 
-    void setReturnSuccess(bool return_success) { return_success_ = return_success; }
+    void setReturnSuccess(bool return_success) { m_return_success = return_success; }
 
-    bool getReturnSuccess(void) { return return_success_; }
+    bool getReturnSuccess(void) { return m_return_success; }
 
-    bool isGoalCancelled() { return goal_cancelled_; }
+    bool isGoalCancelled() { return m_goal_cancelled; }
 
   protected:
     virtual rclcpp_action::GoalResponse handle_goal(const rclcpp_action::GoalUUID&,
                                                     std::shared_ptr<const typename ActionT::Goal> goal) {
-        current_goal_ = goal;
+        m_current_goal = goal;
         return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
     }
 
     virtual rclcpp_action::CancelResponse
     handle_cancel(const typename std::shared_ptr<rclcpp_action::ServerGoalHandle<ActionT>>) {
-        goal_cancelled_ = true;
+        m_goal_cancelled = true;
         return rclcpp_action::CancelResponse::ACCEPT;
     }
 
@@ -49,8 +49,8 @@ template <class ActionT> class TestActionServer : public rclcpp::Node {
     }
 
   private:
-    typename rclcpp_action::Server<ActionT>::SharedPtr action_server_;
-    std::shared_ptr<const typename ActionT::Goal> current_goal_;
-    bool return_success_ = true;
-    bool goal_cancelled_ = false;
+    typename rclcpp_action::Server<ActionT>::SharedPtr m_action_server;
+    std::shared_ptr<const typename ActionT::Goal> m_current_goal;
+    bool m_return_success = true;
+    bool m_goal_cancelled = false;
 };

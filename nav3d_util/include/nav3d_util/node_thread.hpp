@@ -18,9 +18,9 @@ class NodeThread {
     ~NodeThread();
 
   protected:
-    rclcpp::node_interfaces::NodeBaseInterface::SharedPtr node_;
-    std::unique_ptr<std::thread> thread_;
-    rclcpp::Executor::SharedPtr executor_;
+    rclcpp::node_interfaces::NodeBaseInterface::SharedPtr m_node;
+    std::unique_ptr<std::thread> m_thread;
+    rclcpp::Executor::SharedPtr m_executor;
 };
 
 } // namespace nav3d_util

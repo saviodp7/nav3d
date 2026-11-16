@@ -19,13 +19,13 @@ class TwistSubscriber {
                              const rclcpp::QoS& qos, TwistCallbackT&& TwistCallback,
                              TwistStampedCallbackT&& TwistStampedCallback) {
         nav3d_util::declare_parameter_if_not_declared(node, "enable_stamped_cmd_vel", rclcpp::ParameterValue(true));
-        node->get_parameter("enable_stamped_cmd_vel", is_stamped_);
+        node->get_parameter("enable_stamped_cmd_vel", m_is_stamped);
 
-        if (is_stamped_) {
-            twist_stamped_sub_ = node->create_subscription<geometry_msgs::msg::TwistStamped>(
+        if (m_is_stamped) {
+            m_twist_stamped_sub = node->create_subscription<geometry_msgs::msg::TwistStamped>(
                 topic, qos, std::forward<TwistStampedCallbackT>(TwistStampedCallback));
         } else {
-            twist_sub_ = node->create_subscription<geometry_msgs::msg::Twist>(
+            m_twist_sub = node->create_subscription<geometry_msgs::msg::Twist>(
                 topic, qos, std::forward<TwistCallbackT>(TwistCallback));
         }
     }
@@ -34,10 +34,10 @@ class TwistSubscriber {
     explicit TwistSubscriber(nav3d_util::LifecycleNode::SharedPtr node, const std::string& topic,
                              const rclcpp::QoS& qos, TwistStampedCallbackT&& TwistStampedCallback) {
         nav3d_util::declare_parameter_if_not_declared(node, "enable_stamped_cmd_vel", rclcpp::ParameterValue(true));
-        node->get_parameter("enable_stamped_cmd_vel", is_stamped_);
+        node->get_parameter("enable_stamped_cmd_vel", m_is_stamped);
 
-        if (is_stamped_) {
-            twist_stamped_sub_ = node->create_subscription<geometry_msgs::msg::TwistStamped>(
+        if (m_is_stamped) {
+            m_twist_stamped_sub = node->create_subscription<geometry_msgs::msg::TwistStamped>(
                 topic, qos, std::forward<TwistStampedCallbackT>(TwistStampedCallback));
         } else {
             throw std::invalid_argument("enable_stamped_cmd_vel must be true when using this constructor!");
@@ -45,9 +45,9 @@ class TwistSubscriber {
     }
 
   protected:
-    bool is_stamped_{true};
-    rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr twist_sub_{nullptr};
-    rclcpp::Subscription<geometry_msgs::msg::TwistStamped>::SharedPtr twist_stamped_sub_{nullptr};
+    bool m_is_stamped{true};
+    rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr m_twist_sub{nullptr};
+    rclcpp::Subscription<geometry_msgs::msg::TwistStamped>::SharedPtr m_twist_stamped_sub{nullptr};
 };
 
 } // namespace nav3d_util

@@ -10,26 +10,26 @@ ComputePathToPoseAction::ComputePathToPoseAction(const std::string& xml_tag_name
     : BtActionNode<Action>(xml_tag_name, action_name, conf) {}
 
 void ComputePathToPoseAction::on_tick() {
-    getInput("goal", goal_.goal);
-    getInput("planner_id", goal_.planner_id);
+    getInput("goal", m_goal.goal);
+    getInput("planner_id", m_goal.planner_id);
 
-    goal_.use_start = false;
-    if (getInput("use_start", goal_.use_start)) {
-        if (goal_.use_start && !getInput("start", goal_.start)) {
-            goal_.use_start = false;
-            RCLCPP_ERROR(node_->get_logger(),
+    m_goal.use_start = false;
+    if (getInput("use_start", m_goal.use_start)) {
+        if (m_goal.use_start && !getInput("start", m_goal.start)) {
+            m_goal.use_start = false;
+            RCLCPP_ERROR(m_node->get_logger(),
                          "use_start is set to true but no start pose was provided, falling back to default "
                          "behavior, i.e. using the current robot pose");
         }
     } else {
-        if (getInput("start", goal_.start)) {
-            goal_.use_start = true;
+        if (getInput("start", m_goal.start)) {
+            m_goal.use_start = true;
         }
     }
 }
 
 BT::NodeStatus ComputePathToPoseAction::on_success() {
-    setOutput("path", result_.result->path);
+    setOutput("path", m_result.result->path);
     setOutput("error_code_id", ActionResult::NONE);
     setOutput("error_msg", "");
     return BT::NodeStatus::SUCCESS;
@@ -38,8 +38,8 @@ BT::NodeStatus ComputePathToPoseAction::on_success() {
 BT::NodeStatus ComputePathToPoseAction::on_aborted() {
     nav_msgs::msg::Path empty_path;
     setOutput("path", empty_path);
-    setOutput("error_code_id", result_.result->error_code);
-    setOutput("error_msg", result_.result->error_msg);
+    setOutput("error_code_id", m_result.result->error_code);
+    setOutput("error_msg", m_result.result->error_msg);
     return BT::NodeStatus::FAILURE;
 }
 

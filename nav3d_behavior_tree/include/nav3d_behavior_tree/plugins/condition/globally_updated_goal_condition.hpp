@@ -32,9 +32,9 @@ class GloballyUpdatedGoalCondition : public BT::ConditionNode {
 
   private:
     bool first_time;
-    rclcpp::Node::SharedPtr node_;
-    geometry_msgs::msg::PoseStamped goal_;
-    nav_msgs::msg::Goals goals_;
+    rclcpp::Node::SharedPtr m_node;
+    geometry_msgs::msg::PoseStamped m_goal;
+    nav_msgs::msg::Goals m_goals;
 };
 
 } // namespace nav3d_behavior_tree

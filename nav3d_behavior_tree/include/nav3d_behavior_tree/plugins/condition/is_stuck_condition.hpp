@@ -32,20 +32,20 @@ class IsStuckCondition : public BT::ConditionNode {
     static BT::PortsList providedPorts() { return {}; }
 
   private:
-    rclcpp::Node::SharedPtr node_;
-    rclcpp::CallbackGroup::SharedPtr callback_group_;
-    rclcpp::executors::SingleThreadedExecutor callback_group_executor_;
+    rclcpp::Node::SharedPtr m_node;
+    rclcpp::CallbackGroup::SharedPtr m_callback_group;
+    rclcpp::executors::SingleThreadedExecutor m_callback_group_executor;
     std::thread callback_group_executor_thread;
 
-    std::atomic<bool> is_stuck_;
+    std::atomic<bool> m_is_stuck;
 
-    rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;
-    std::deque<nav_msgs::msg::Odometry> odom_history_;
-    std::deque<nav_msgs::msg::Odometry>::size_type odom_history_size_;
+    rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr m_odom_sub;
+    std::deque<nav_msgs::msg::Odometry> m_odom_history;
+    std::deque<nav_msgs::msg::Odometry>::size_type m_odom_history_size;
 
-    double current_accel_;
+    double m_current_accel;
 
-    double brake_accel_limit_;
+    double m_brake_accel_limit;
 };
 
 } // namespace nav3d_behavior_tree

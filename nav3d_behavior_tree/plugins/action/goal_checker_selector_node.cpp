@@ -21,15 +21,15 @@ void GoalCheckerSelector::initialize() { createROSInterfaces(); }
 void GoalCheckerSelector::createROSInterfaces() {
     std::string topic_new;
     getInput("topic_name", topic_new);
-    if (topic_new != topic_name_ || !goal_checker_selector_sub_) {
-        topic_name_ = topic_new;
-        node_ = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
+    if (topic_new != m_topic_name || !m_goal_checker_selector_sub) {
+        m_topic_name = topic_new;
+        m_node = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
 
         rclcpp::QoS qos(rclcpp::KeepLast(1));
         qos.transient_local().reliable();
 
-        goal_checker_selector_sub_ = node_->create_subscription<std_msgs::msg::String>(
-            topic_name_, qos, std::bind(&GoalCheckerSelector::callbackGoalCheckerSelect, this, _1));
+        m_goal_checker_selector_sub = m_node->create_subscription<std_msgs::msg::String>(
+            m_topic_name, qos, std::bind(&GoalCheckerSelector::callbackGoalCheckerSelect, this, _1));
     }
 }
 
@@ -38,23 +38,23 @@ BT::NodeStatus GoalCheckerSelector::tick() {
         initialize();
     }
 
-    rclcpp::spin_some(node_);
+    rclcpp::spin_some(m_node);
 
-    if (last_selected_goal_checker_.empty()) {
+    if (m_last_selected_goal_checker.empty()) {
         std::string default_goal_checker;
         getInput("default_goal_checker", default_goal_checker);
         if (default_goal_checker.empty()) {
             return BT::NodeStatus::FAILURE;
         }
-        last_selected_goal_checker_ = default_goal_checker;
+        m_last_selected_goal_checker = default_goal_checker;
     }
 
-    setOutput("selected_goal_checker", last_selected_goal_checker_);
+    setOutput("selected_goal_checker", m_last_selected_goal_checker);
     return BT::NodeStatus::SUCCESS;
 }
 
 void GoalCheckerSelector::callbackGoalCheckerSelect(const std_msgs::msg::String::SharedPtr msg) {
-    last_selected_goal_checker_ = msg->data;
+    m_last_selected_goal_checker = msg->data;
 }
 
 } // namespace nav3d_behavior_tree

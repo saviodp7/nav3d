@@ -29,7 +29,7 @@ class TruncatePath : public BT::ActionNodeBase {
     void halt() override {}
     BT::NodeStatus tick() override;
 
-    double distance_;
+    double m_distance;
 };
 
 } // namespace nav3d_behavior_tree

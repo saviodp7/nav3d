@@ -13,25 +13,25 @@ void ComputeAndTrackRouteAction::on_tick() {
     bool use_poses = false, use_start = false;
     getInput("use_poses", use_poses);
     if (use_poses) {
-        goal_.use_poses = true;
-        getInput("goal", goal_.goal);
+        m_goal.use_poses = true;
+        getInput("goal", m_goal.goal);
 
-        goal_.use_start = false;
+        m_goal.use_start = false;
         getInput("use_start", use_start);
         if (use_start) {
-            getInput("start", goal_.start);
-            goal_.use_start = true;
+            getInput("start", m_goal.start);
+            m_goal.use_start = true;
         }
     } else {
-        getInput("start_id", goal_.start_id);
-        getInput("goal_id", goal_.goal_id);
-        goal_.use_start = false;
-        goal_.use_poses = false;
+        getInput("start_id", m_goal.start_id);
+        getInput("goal_id", m_goal.goal_id);
+        m_goal.use_start = false;
+        m_goal.use_poses = false;
     }
 }
 
 BT::NodeStatus ComputeAndTrackRouteAction::on_success() {
-    setOutput("execution_duration", result_.result->execution_duration);
+    setOutput("execution_duration", m_result.result->execution_duration);
     setOutput("error_code_id", ActionResult::NONE);
     setOutput("error_msg", "");
     return BT::NodeStatus::SUCCESS;
@@ -39,8 +39,8 @@ BT::NodeStatus ComputeAndTrackRouteAction::on_success() {
 
 BT::NodeStatus ComputeAndTrackRouteAction::on_aborted() {
     setOutput("execution_duration", builtin_interfaces::msg::Duration());
-    setOutput("error_code_id", result_.result->error_code);
-    setOutput("error_msg", result_.result->error_msg);
+    setOutput("error_code_id", m_result.result->error_code);
+    setOutput("error_msg", m_result.result->error_msg);
     return BT::NodeStatus::FAILURE;
 }
 
@@ -61,25 +61,25 @@ void ComputeAndTrackRouteAction::on_wait_for_result(std::shared_ptr<const Action
     getInput("use_start", use_start);
     getInput("use_poses", use_poses);
 
-    if (goal_.use_poses != use_poses) {
-        goal_updated_ = true;
+    if (m_goal.use_poses != use_poses) {
+        m_goal_updated = true;
     }
 
     if (use_poses) {
         geometry_msgs::msg::PoseStamped goal;
         getInput("goal", goal);
-        if (goal_.goal != goal) {
-            goal_updated_ = true;
+        if (m_goal.goal != goal) {
+            m_goal_updated = true;
         }
 
-        if (goal_.use_start != use_start) {
-            goal_updated_ = true;
+        if (m_goal.use_start != use_start) {
+            m_goal_updated = true;
         }
         if (use_start) {
             geometry_msgs::msg::PoseStamped start;
             getInput("start", start);
-            if (goal_.start != start) {
-                goal_updated_ = true;
+            if (m_goal.start != start) {
+                m_goal_updated = true;
             }
         }
     } else {
@@ -87,15 +87,15 @@ void ComputeAndTrackRouteAction::on_wait_for_result(std::shared_ptr<const Action
         unsigned int goal_id = 0;
         getInput("start_id", start_id);
         getInput("goal_id", goal_id);
-        if (goal_.start_id != start_id) {
-            goal_updated_ = true;
+        if (m_goal.start_id != start_id) {
+            m_goal_updated = true;
         }
-        if (goal_.goal_id != goal_id) {
-            goal_updated_ = true;
+        if (m_goal.goal_id != goal_id) {
+            m_goal_updated = true;
         }
     }
 
-    if (goal_updated_) {
+    if (m_goal_updated) {
         on_tick();
     }
 }

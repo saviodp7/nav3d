@@ -23,10 +23,10 @@ class PublishPath : public BT::ActionNodeBase {
     void halt() override {}
 
   private:
-    rclcpp::Node::SharedPtr node_;
-    rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr pub_;
-    std::string topic_name_{"remaining_plan"};
-    int queue_size_{1};
+    rclcpp::Node::SharedPtr m_node;
+    rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr m_pub;
+    std::string m_topic_name{"remaining_plan"};
+    int m_queue_size{1};
 
     void ensurePublisher();
 };

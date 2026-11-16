@@ -14,37 +14,38 @@
 namespace nav3d_behavior_tree {
 
 DistanceController::DistanceController(const std::string& name, const BT::NodeConfiguration& conf)
-    : BT::DecoratorNode(name, conf), distance_(1.0), first_time_(false) {
-    getInput("distance", distance_);
-    node_ = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
-    tf_ = config().blackboard->get<std::shared_ptr<tf2_ros::Buffer>>("tf_buffer");
-    node_->get_parameter("transform_tolerance", transform_tolerance_);
+    : BT::DecoratorNode(name, conf), m_distance(1.0), m_first_time(false) {
+    getInput("distance", m_distance);
+    m_node = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
+    m_tf = config().blackboard->get<std::shared_ptr<tf2_ros::Buffer>>("tf_buffer");
+    m_node->get_parameter("transform_tolerance", m_transform_tolerance);
 
-    global_frame_ = BT::deconflictPortAndParamFrame<std::string>(node_, "global_frame", this);
-    robot_base_frame_ = BT::deconflictPortAndParamFrame<std::string>(node_, "robot_base_frame", this);
+    m_global_frame = BT::deconflictPortAndParamFrame<std::string>(m_node, "global_frame", this);
+    m_robot_base_frame = BT::deconflictPortAndParamFrame<std::string>(m_node, "robot_base_frame", this);
 }
 
 inline BT::NodeStatus DistanceController::tick() {
     if (!BT::isStatusActive(status())) {
-        if (!nav3d_util::getCurrentPose(start_pose_, *tf_, global_frame_, robot_base_frame_, transform_tolerance_)) {
-            RCLCPP_DEBUG(node_->get_logger(), "Current robot pose is not available.");
+        if (!nav3d_util::getCurrentPose(m_start_pose, *m_tf, m_global_frame, m_robot_base_frame,
+                                        m_transform_tolerance)) {
+            RCLCPP_DEBUG(m_node->get_logger(), "Current robot pose is not available.");
             return BT::NodeStatus::FAILURE;
         }
-        first_time_ = true;
+        m_first_time = true;
     }
 
     setStatus(BT::NodeStatus::RUNNING);
 
     geometry_msgs::msg::PoseStamped current_pose;
-    if (!nav3d_util::getCurrentPose(current_pose, *tf_, global_frame_, robot_base_frame_, transform_tolerance_)) {
-        RCLCPP_DEBUG(node_->get_logger(), "Current robot pose is not available.");
+    if (!nav3d_util::getCurrentPose(current_pose, *m_tf, m_global_frame, m_robot_base_frame, m_transform_tolerance)) {
+        RCLCPP_DEBUG(m_node->get_logger(), "Current robot pose is not available.");
         return BT::NodeStatus::FAILURE;
     }
 
-    auto travelled = nav3d_util::geometry_utils::euclidean_distance(start_pose_.pose, current_pose.pose);
+    auto travelled = nav3d_util::geometry_utils::euclidean_distance(m_start_pose.pose, current_pose.pose);
 
-    if (first_time_ || (child_node_->status() == BT::NodeStatus::RUNNING) || travelled >= distance_) {
-        first_time_ = false;
+    if (m_first_time || (child_node_->status() == BT::NodeStatus::RUNNING) || travelled >= m_distance) {
+        m_first_time = false;
         const BT::NodeStatus child_state = child_node_->executeTick();
 
         switch (child_state) {
@@ -53,9 +54,9 @@ inline BT::NodeStatus DistanceController::tick() {
             return child_state;
 
         case BT::NodeStatus::SUCCESS:
-            if (!nav3d_util::getCurrentPose(start_pose_, *tf_, global_frame_, robot_base_frame_,
-                                            transform_tolerance_)) {
-                RCLCPP_DEBUG(node_->get_logger(), "Current robot pose is not available.");
+            if (!nav3d_util::getCurrentPose(m_start_pose, *m_tf, m_global_frame, m_robot_base_frame,
+                                            m_transform_tolerance)) {
+                RCLCPP_DEBUG(m_node->get_logger(), "Current robot pose is not available.");
                 return BT::NodeStatus::FAILURE;
             }
             return BT::NodeStatus::SUCCESS;

@@ -26,11 +26,11 @@ class LifecycleManager : public rclcpp::Node {
     ~LifecycleManager();
 
   protected:
-    rclcpp::CallbackGroup::SharedPtr callback_group_;
-    std::unique_ptr<nav3d_util::NodeThread> service_thread_;
+    rclcpp::CallbackGroup::SharedPtr m_callback_group;
+    std::unique_ptr<nav3d_util::NodeThread> m_service_thread;
 
-    rclcpp::Service<ManageLifecycleNodes>::SharedPtr manager_srv_;
-    rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr is_active_srv_;
+    rclcpp::Service<ManageLifecycleNodes>::SharedPtr m_manager_srv;
+    rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr m_is_active_srv;
 
     void managerCallback(const std::shared_ptr<rmw_request_id_t> request_header,
                          const std::shared_ptr<ManageLifecycleNodes::Request> request,
@@ -67,27 +67,27 @@ class LifecycleManager : public rclcpp::Node {
 
     void registerRclPreshutdownCallback();
 
-    rclcpp::TimerBase::SharedPtr init_timer_;
-    rclcpp::TimerBase::SharedPtr bond_timer_;
-    rclcpp::TimerBase::SharedPtr bond_respawn_timer_;
-    std::chrono::milliseconds bond_timeout_;
+    rclcpp::TimerBase::SharedPtr m_init_timer;
+    rclcpp::TimerBase::SharedPtr m_bond_timer;
+    rclcpp::TimerBase::SharedPtr m_bond_respawn_timer;
+    std::chrono::milliseconds m_bond_timeout;
 
-    std::map<std::string, std::shared_ptr<bond::Bond>> bond_map_;
-    std::map<std::string, std::shared_ptr<nav3d_util::LifecycleServiceClient>> node_map_;
+    std::map<std::string, std::shared_ptr<bond::Bond>> m_bond_map;
+    std::map<std::string, std::shared_ptr<nav3d_util::LifecycleServiceClient>> m_node_map;
 
-    std::map<std::uint8_t, std::string> transition_label_map_;
-    std::unordered_map<std::uint8_t, std::uint8_t> transition_state_map_;
+    std::map<std::uint8_t, std::string> m_transition_label_map;
+    std::unordered_map<std::uint8_t, std::uint8_t> m_transition_state_map;
 
-    std::vector<std::string> node_names_;
+    std::vector<std::string> m_node_names;
 
-    bool autostart_;
-    bool attempt_respawn_reconnection_;
+    bool m_autostart;
+    bool m_attempt_respawn_reconnection;
 
-    bool system_active_{false};
-    diagnostic_updater::Updater diagnostics_updater_;
+    bool m_system_active{false};
+    diagnostic_updater::Updater m_diagnostics_updater;
 
-    rclcpp::Time bond_respawn_start_time_{0};
-    rclcpp::Duration bond_respawn_max_duration_{10s};
+    rclcpp::Time m_bond_respawn_start_time{0};
+    rclcpp::Duration m_bond_respawn_max_duration{10s};
 };
 
 } // namespace nav3d_lifecycle_manager

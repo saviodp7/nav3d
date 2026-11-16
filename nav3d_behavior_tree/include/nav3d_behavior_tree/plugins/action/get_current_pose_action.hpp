@@ -29,10 +29,10 @@ class GetCurrentPoseAction : public BT::ActionNodeBase {
     void halt() override {}
     BT::NodeStatus tick() override;
 
-    std::string global_frame_;
-    std::string robot_base_frame_;
-    std::shared_ptr<tf2_ros::Buffer> tf_;
-    double transform_tolerance_;
+    std::string m_global_frame;
+    std::string m_robot_base_frame;
+    std::shared_ptr<tf2_ros::Buffer> m_tf;
+    double m_transform_tolerance;
 };
 
 } // namespace nav3d_behavior_tree

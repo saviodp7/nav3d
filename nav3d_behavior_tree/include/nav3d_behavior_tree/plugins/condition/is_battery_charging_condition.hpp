@@ -28,11 +28,11 @@ class IsBatteryChargingCondition : public BT::ConditionNode {
 
     void batteryCallback(sensor_msgs::msg::BatteryState::SharedPtr msg);
 
-    rclcpp::CallbackGroup::SharedPtr callback_group_;
-    rclcpp::executors::SingleThreadedExecutor callback_group_executor_;
-    rclcpp::Subscription<sensor_msgs::msg::BatteryState>::SharedPtr battery_sub_;
-    std::string battery_topic_;
-    bool is_battery_charging_;
+    rclcpp::CallbackGroup::SharedPtr m_callback_group;
+    rclcpp::executors::SingleThreadedExecutor m_callback_group_executor;
+    rclcpp::Subscription<sensor_msgs::msg::BatteryState>::SharedPtr m_battery_sub;
+    std::string m_battery_topic;
+    bool m_is_battery_charging;
 };
 
 } // namespace nav3d_behavior_tree

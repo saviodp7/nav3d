@@ -37,12 +37,12 @@ class GoalReachedCondition : public BT::ConditionNode {
     void cleanup() {}
 
   private:
-    rclcpp::Node::SharedPtr node_;
-    std::shared_ptr<tf2_ros::Buffer> tf_;
+    rclcpp::Node::SharedPtr m_node;
+    std::shared_ptr<tf2_ros::Buffer> m_tf;
 
-    double goal_reached_tol_;
-    double transform_tolerance_;
-    std::string robot_base_frame_;
+    double m_goal_reached_tol;
+    double m_transform_tolerance;
+    std::string m_robot_base_frame;
 };
 
 } // namespace nav3d_behavior_tree

@@ -30,15 +30,15 @@ class SmootherSelector : public BT::SyncActionNode {
 
     void callbackSmootherSelect(const std_msgs::msg::String::SharedPtr msg);
 
-    rclcpp::Subscription<std_msgs::msg::String>::SharedPtr smoother_selector_sub_;
+    rclcpp::Subscription<std_msgs::msg::String>::SharedPtr m_smoother_selector_sub;
 
-    std::string last_selected_smoother_;
+    std::string m_last_selected_smoother;
 
-    rclcpp::Node::SharedPtr node_;
-    rclcpp::CallbackGroup::SharedPtr callback_group_;
-    rclcpp::executors::SingleThreadedExecutor callback_group_executor_;
+    rclcpp::Node::SharedPtr m_node;
+    rclcpp::CallbackGroup::SharedPtr m_callback_group;
+    rclcpp::executors::SingleThreadedExecutor m_callback_group_executor;
 
-    std::string topic_name_;
+    std::string m_topic_name;
 };
 
 } // namespace nav3d_behavior_tree

@@ -32,14 +32,14 @@ class IsBatteryLowCondition : public BT::ConditionNode {
   private:
     void batteryCallback(sensor_msgs::msg::BatteryState::SharedPtr msg);
 
-    rclcpp::Node::SharedPtr node_;
-    rclcpp::CallbackGroup::SharedPtr callback_group_;
-    rclcpp::executors::SingleThreadedExecutor callback_group_executor_;
-    rclcpp::Subscription<sensor_msgs::msg::BatteryState>::SharedPtr battery_sub_;
-    std::string battery_topic_;
-    double min_battery_;
-    bool is_voltage_;
-    bool is_battery_low_;
+    rclcpp::Node::SharedPtr m_node;
+    rclcpp::CallbackGroup::SharedPtr m_callback_group;
+    rclcpp::executors::SingleThreadedExecutor m_callback_group_executor;
+    rclcpp::Subscription<sensor_msgs::msg::BatteryState>::SharedPtr m_battery_sub;
+    std::string m_battery_topic;
+    double m_min_battery;
+    bool m_is_voltage;
+    bool m_is_battery_low;
 };
 
 } // namespace nav3d_behavior_tree

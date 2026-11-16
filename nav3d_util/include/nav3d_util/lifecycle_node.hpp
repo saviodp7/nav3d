@@ -100,13 +100,13 @@ class LifecycleNode : public rclcpp_lifecycle::LifecycleNode {
     void printLifecycleNodeNotification();
 
     void register_rcl_preshutdown_callback();
-    std::unique_ptr<rclcpp::PreShutdownCallbackHandle> rcl_preshutdown_cb_handle_{nullptr};
+    std::unique_ptr<rclcpp::PreShutdownCallbackHandle> m_rcl_preshutdown_cb_handle{nullptr};
 
     void runCleanups();
 
-    std::unique_ptr<bond::Bond> bond_{nullptr};
+    std::unique_ptr<bond::Bond> m_bond{nullptr};
     double bond_heartbeat_period;
-    rclcpp::TimerBase::SharedPtr autostart_timer_;
+    rclcpp::TimerBase::SharedPtr m_autostart_timer;
 };
 
 } // namespace nav3d_util

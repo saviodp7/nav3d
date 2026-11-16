@@ -24,47 +24,47 @@ static geometry_msgs::msg::Pose2D toPose2D(const geometry_msgs::msg::Pose& pose)
 
 void SimpleProgressChecker::initialize(const rclcpp_lifecycle::LifecycleNode::WeakPtr& parent,
                                        const std::string& plugin_name) {
-    plugin_name_ = plugin_name;
+    m_plugin_name = plugin_name;
     auto node = parent.lock();
 
-    clock_ = node->get_clock();
+    m_clock = node->get_clock();
 
     nav3d_util::declare_parameter_if_not_declared(node, plugin_name + ".required_movement_radius",
                                                   rclcpp::ParameterValue(0.5));
     nav3d_util::declare_parameter_if_not_declared(node, plugin_name + ".movement_time_allowance",
                                                   rclcpp::ParameterValue(10.0));
 
-    node->get_parameter_or(plugin_name + ".required_movement_radius", radius_, 0.5);
+    node->get_parameter_or(plugin_name + ".required_movement_radius", m_radius, 0.5);
 
     double time_allowance_param = 0.0;
     node->get_parameter_or(plugin_name + ".movement_time_allowance", time_allowance_param, 10.0);
-    time_allowance_ = rclcpp::Duration::from_seconds(time_allowance_param);
+    m_time_allowance = rclcpp::Duration::from_seconds(time_allowance_param);
 
-    dyn_params_handler_ =
+    m_dyn_params_handler =
         node->add_on_set_parameters_callback(std::bind(&SimpleProgressChecker::dynamicParametersCallback, this, _1));
 }
 
 bool SimpleProgressChecker::check(geometry_msgs::msg::PoseStamped& current_pose) {
     const auto current_pose2d = toPose2D(current_pose.pose);
 
-    if (!baseline_pose_set_ || isRobotMovedEnough(current_pose2d)) {
+    if (!m_baseline_pose_set || isRobotMovedEnough(current_pose2d)) {
         resetBaselinePose(current_pose2d);
         return true;
     }
 
-    return (clock_->now() - baseline_time_) <= time_allowance_;
+    return (m_clock->now() - m_baseline_time) <= m_time_allowance;
 }
 
-void SimpleProgressChecker::reset() { baseline_pose_set_ = false; }
+void SimpleProgressChecker::reset() { m_baseline_pose_set = false; }
 
 void SimpleProgressChecker::resetBaselinePose(const geometry_msgs::msg::Pose2D& pose) {
-    baseline_pose_ = pose;
-    baseline_time_ = clock_->now();
-    baseline_pose_set_ = true;
+    m_baseline_pose = pose;
+    m_baseline_time = m_clock->now();
+    m_baseline_pose_set = true;
 }
 
 bool SimpleProgressChecker::isRobotMovedEnough(const geometry_msgs::msg::Pose2D& pose) {
-    return pose_distance(pose, baseline_pose_) > radius_;
+    return pose_distance(pose, m_baseline_pose) > m_radius;
 }
 
 double SimpleProgressChecker::pose_distance(const geometry_msgs::msg::Pose2D& a, const geometry_msgs::msg::Pose2D& b) {
@@ -80,10 +80,10 @@ SimpleProgressChecker::dynamicParametersCallback(std::vector<rclcpp::Parameter> 
         const auto& name = parameter.get_name();
 
         if (type == ParameterType::PARAMETER_DOUBLE) {
-            if (name == plugin_name_ + ".required_movement_radius") {
-                radius_ = parameter.as_double();
-            } else if (name == plugin_name_ + ".movement_time_allowance") {
-                time_allowance_ = rclcpp::Duration::from_seconds(parameter.as_double());
+            if (name == m_plugin_name + ".required_movement_radius") {
+                m_radius = parameter.as_double();
+            } else if (name == m_plugin_name + ".movement_time_allowance") {
+                m_time_allowance = rclcpp::Duration::from_seconds(parameter.as_double());
             }
         }
     }

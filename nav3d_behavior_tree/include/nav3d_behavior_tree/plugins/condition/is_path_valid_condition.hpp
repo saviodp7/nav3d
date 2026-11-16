@@ -23,10 +23,10 @@ class IsPathValidCondition : public BT::ConditionNode {
     BT::NodeStatus tick() override;
 
   private:
-    rclcpp::Node::SharedPtr node_;
-    rclcpp::Client<nav3d_msgs::srv::IsPathValid>::SharedPtr client_;
-    std::string service_name_{"is_path_valid"};
-    std::chrono::milliseconds server_timeout_{1000};
+    rclcpp::Node::SharedPtr m_node;
+    rclcpp::Client<nav3d_msgs::srv::IsPathValid>::SharedPtr m_client;
+    std::string m_service_name{"is_path_valid"};
+    std::chrono::milliseconds m_server_timeout{1000};
 };
 
 } // namespace nav3d_behavior_tree

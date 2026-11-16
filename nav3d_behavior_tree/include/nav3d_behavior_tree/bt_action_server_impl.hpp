@@ -27,13 +27,13 @@ BtActionServer<ActionT>::BtActionServer(const rclcpp_lifecycle::LifecycleNode::W
                                         OnGoalReceivedCallback on_goal_received_callback,
                                         OnLoopCallback on_loop_callback, OnPreemptCallback on_preempt_callback,
                                         OnCompletionCallback on_completion_callback)
-    : action_name_(action_name), default_bt_xml_filename_(default_bt_xml_filename), plugin_lib_names_(plugin_lib_names),
-      node_(parent), on_goal_received_callback_(on_goal_received_callback), on_loop_callback_(on_loop_callback),
-      on_preempt_callback_(on_preempt_callback), on_completion_callback_(on_completion_callback),
-      internal_error_code_(0), internal_error_msg_() {
-    auto node = node_.lock();
-    logger_ = node->get_logger();
-    clock_ = node->get_clock();
+    : m_action_name(action_name), m_default_bt_xml_filename(default_bt_xml_filename),
+      m_plugin_lib_names(plugin_lib_names), m_node(parent), m_on_goal_received_callback(on_goal_received_callback),
+      m_on_loop_callback(on_loop_callback), m_on_preempt_callback(on_preempt_callback),
+      m_on_completion_callback(on_completion_callback), m_internal_error_code(0), m_internal_error_msg() {
+    auto node = m_node.lock();
+    m_logger = node->get_logger();
+    m_clock = node->get_clock();
 
     if (!node->has_parameter("bt_loop_duration")) {
         node->declare_parameter("bt_loop_duration", 10);
@@ -70,7 +70,7 @@ BtActionServer<ActionT>::BtActionServer(const rclcpp_lifecycle::LifecycleNode::W
             for (const auto& error_code_name_prefix : error_code_name_prefixes) {
                 error_code_name_prefixes_str += " " + error_code_name_prefix;
             }
-            RCLCPP_WARN_STREAM(logger_,
+            RCLCPP_WARN_STREAM(m_logger,
                                "error_code_name_prefixes parameters were not set. Using default values of:"
                                    << error_code_name_prefixes_str + "\n"
                                    << "Make sure these match your BT and there are not other sources of error codes you"
@@ -83,7 +83,7 @@ BtActionServer<ActionT>::BtActionServer(const rclcpp_lifecycle::LifecycleNode::W
             for (const auto& error_code_name_prefix : error_code_name_prefixes) {
                 error_code_name_prefixes_str += " " + error_code_name_prefix;
             }
-            RCLCPP_INFO_STREAM(logger_, "Error_code parameters were set to:" << error_code_name_prefixes_str);
+            RCLCPP_INFO_STREAM(m_logger, "Error_code parameters were set to:" << error_code_name_prefixes_str);
         }
     }
 }
@@ -91,12 +91,12 @@ BtActionServer<ActionT>::BtActionServer(const rclcpp_lifecycle::LifecycleNode::W
 template <class ActionT> BtActionServer<ActionT>::~BtActionServer() {}
 
 template <class ActionT> bool BtActionServer<ActionT>::on_configure() {
-    auto node = node_.lock();
+    auto node = m_node.lock();
     if (!node) {
         throw std::runtime_error{"Failed to lock node"};
     }
 
-    std::string client_node_name = action_name_;
+    std::string client_node_name = m_action_name;
     std::replace(client_node_name.begin(), client_node_name.end(), '/', '_');
 
     auto options = rclcpp::NodeOptions().arguments(
@@ -104,94 +104,94 @@ template <class ActionT> bool BtActionServer<ActionT>::on_configure() {
          std::string("__node:=") + std::string(node->get_name()) + "_" + client_node_name + "_rclcpp_node", "-p",
          "use_sim_time:=" + std::string(node->get_parameter("use_sim_time").as_bool() ? "true" : "false"), "--"});
 
-    client_node_ = std::make_shared<rclcpp::Node>("_", options);
+    m_client_node = std::make_shared<rclcpp::Node>("_", options);
 
     nav3d_util::declare_parameter_if_not_declared(node, "global_frame", rclcpp::ParameterValue(std::string("map")));
     nav3d_util::declare_parameter_if_not_declared(node, "robot_base_frame",
                                                   rclcpp::ParameterValue(std::string("base_link")));
     nav3d_util::declare_parameter_if_not_declared(node, "transform_tolerance", rclcpp::ParameterValue(0.1));
-    nav3d_util::copy_all_parameter_values(node, client_node_);
+    nav3d_util::copy_all_parameter_values(node, m_client_node);
 
     double action_server_result_timeout = node->get_parameter("action_server_result_timeout").as_double();
     rcl_action_server_options_t server_options = rcl_action_server_get_default_options();
     server_options.result_timeout.nanoseconds = RCL_S_TO_NS(action_server_result_timeout);
 
-    action_server_ = std::make_shared<ActionServer>(
+    m_action_server = std::make_shared<ActionServer>(
         node->get_node_base_interface(), node->get_node_clock_interface(), node->get_node_logging_interface(),
-        node->get_node_waitables_interface(), action_name_, std::bind(&BtActionServer<ActionT>::executeCallback, this),
+        node->get_node_waitables_interface(), m_action_name, std::bind(&BtActionServer<ActionT>::executeCallback, this),
         nullptr, std::chrono::milliseconds(500), false, server_options);
 
     int bt_loop_duration;
     node->get_parameter("bt_loop_duration", bt_loop_duration);
-    bt_loop_duration_ = std::chrono::milliseconds(bt_loop_duration);
+    m_bt_loop_duration = std::chrono::milliseconds(bt_loop_duration);
 
     int default_server_timeout;
     node->get_parameter("default_server_timeout", default_server_timeout);
-    default_server_timeout_ = std::chrono::milliseconds(default_server_timeout);
+    m_default_server_timeout = std::chrono::milliseconds(default_server_timeout);
 
     int wait_for_service_timeout;
     node->get_parameter("wait_for_service_timeout", wait_for_service_timeout);
-    wait_for_service_timeout_ = std::chrono::milliseconds(wait_for_service_timeout);
+    m_wait_for_service_timeout = std::chrono::milliseconds(wait_for_service_timeout);
 
-    node->get_parameter("always_reload_bt_xml", always_reload_bt_xml_);
+    node->get_parameter("always_reload_bt_xml", m_always_reload_bt_xml);
 
-    error_code_name_prefixes_ = node->get_parameter("error_code_name_prefixes").as_string_array();
+    m_error_code_name_prefixes = node->get_parameter("error_code_name_prefixes").as_string_array();
 
-    bt_ = std::make_unique<nav3d_behavior_tree::BehaviorTreeEngine>(plugin_lib_names_, client_node_);
+    m_bt = std::make_unique<nav3d_behavior_tree::BehaviorTreeEngine>(m_plugin_lib_names, m_client_node);
 
-    blackboard_ = BT::Blackboard::create();
+    m_blackboard = BT::Blackboard::create();
 
-    blackboard_->set<rclcpp::Node::SharedPtr>("node", client_node_);
-    blackboard_->set<std::chrono::milliseconds>("server_timeout", default_server_timeout_);
-    blackboard_->set<std::chrono::milliseconds>("bt_loop_duration", bt_loop_duration_);
-    blackboard_->set<std::chrono::milliseconds>("wait_for_service_timeout", wait_for_service_timeout_);
+    m_blackboard->set<rclcpp::Node::SharedPtr>("node", m_client_node);
+    m_blackboard->set<std::chrono::milliseconds>("server_timeout", m_default_server_timeout);
+    m_blackboard->set<std::chrono::milliseconds>("bt_loop_duration", m_bt_loop_duration);
+    m_blackboard->set<std::chrono::milliseconds>("wait_for_service_timeout", m_wait_for_service_timeout);
 
     return true;
 }
 
 template <class ActionT> bool BtActionServer<ActionT>::on_activate() {
     resetInternalError();
-    if (!loadBehaviorTree(default_bt_xml_filename_)) {
-        RCLCPP_ERROR(logger_, "Error loading XML file: %s", default_bt_xml_filename_.c_str());
+    if (!loadBehaviorTree(m_default_bt_xml_filename)) {
+        RCLCPP_ERROR(m_logger, "Error loading XML file: %s", m_default_bt_xml_filename.c_str());
         return false;
     }
-    action_server_->activate();
+    m_action_server->activate();
     return true;
 }
 
 template <class ActionT> bool BtActionServer<ActionT>::on_deactivate() {
-    action_server_->deactivate();
+    m_action_server->deactivate();
     return true;
 }
 
 template <class ActionT> bool BtActionServer<ActionT>::on_cleanup() {
-    client_node_.reset();
-    action_server_.reset();
-    topic_logger_.reset();
-    plugin_lib_names_.clear();
-    current_bt_xml_filename_.clear();
-    blackboard_.reset();
-    bt_->haltAllActions(tree_);
-    bt_->resetGrootMonitor();
-    bt_.reset();
+    m_client_node.reset();
+    m_action_server.reset();
+    m_topic_logger.reset();
+    m_plugin_lib_names.clear();
+    m_current_bt_xml_filename.clear();
+    m_blackboard.reset();
+    m_bt->haltAllActions(m_tree);
+    m_bt->resetGrootMonitor();
+    m_bt.reset();
     return true;
 }
 
 template <class ActionT>
 void BtActionServer<ActionT>::setGrootMonitoring(const bool enable, const unsigned server_port) {
-    enable_groot_monitoring_ = enable;
-    groot_server_port_ = server_port;
+    m_enable_groot_monitoring = enable;
+    m_groot_server_port = server_port;
 }
 
 template <class ActionT> bool BtActionServer<ActionT>::loadBehaviorTree(const std::string& bt_xml_filename) {
-    auto filename = bt_xml_filename.empty() ? default_bt_xml_filename_ : bt_xml_filename;
+    auto filename = bt_xml_filename.empty() ? m_default_bt_xml_filename : bt_xml_filename;
 
-    if (!always_reload_bt_xml_ && current_bt_xml_filename_ == filename) {
-        RCLCPP_DEBUG(logger_, "BT will not be reloaded as the given xml is already loaded");
+    if (!m_always_reload_bt_xml && m_current_bt_xml_filename == filename) {
+        RCLCPP_DEBUG(m_logger, "BT will not be reloaded as the given xml is already loaded");
         return true;
     }
 
-    bt_->resetGrootMonitor();
+    m_bt->resetGrootMonitor();
 
     std::ifstream xml_file(filename);
 
@@ -201,13 +201,13 @@ template <class ActionT> bool BtActionServer<ActionT>::loadBehaviorTree(const st
     }
 
     try {
-        tree_ = bt_->createTreeFromFile(filename, blackboard_);
-        for (auto& subtree : tree_.subtrees) {
+        m_tree = m_bt->createTreeFromFile(filename, m_blackboard);
+        for (auto& subtree : m_tree.subtrees) {
             auto& blackboard = subtree->blackboard;
-            blackboard->set("node", client_node_);
-            blackboard->set<std::chrono::milliseconds>("server_timeout", default_server_timeout_);
-            blackboard->set<std::chrono::milliseconds>("bt_loop_duration", bt_loop_duration_);
-            blackboard->set<std::chrono::milliseconds>("wait_for_service_timeout", wait_for_service_timeout_);
+            blackboard->set("node", m_client_node);
+            blackboard->set<std::chrono::milliseconds>("server_timeout", m_default_server_timeout);
+            blackboard->set<std::chrono::milliseconds>("bt_loop_duration", m_bt_loop_duration);
+            blackboard->set<std::chrono::milliseconds>("wait_for_service_timeout", m_wait_for_service_timeout);
         }
     } catch (const std::exception& e) {
         setInternalError(ActionT::Result::FAILED_TO_LOAD_BEHAVIOR_TREE,
@@ -215,72 +215,72 @@ template <class ActionT> bool BtActionServer<ActionT>::loadBehaviorTree(const st
         return false;
     }
 
-    topic_logger_ = std::make_unique<RosTopicLogger>(client_node_, tree_);
+    m_topic_logger = std::make_unique<RosTopicLogger>(m_client_node, m_tree);
 
-    current_bt_xml_filename_ = filename;
+    m_current_bt_xml_filename = filename;
 
-    if (enable_groot_monitoring_) {
-        bt_->addGrootMonitoring(&tree_, groot_server_port_);
-        RCLCPP_DEBUG(logger_, "Enabling Groot2 monitoring for %s: %d", action_name_.c_str(), groot_server_port_);
+    if (m_enable_groot_monitoring) {
+        m_bt->addGrootMonitoring(&m_tree, m_groot_server_port);
+        RCLCPP_DEBUG(m_logger, "Enabling Groot2 monitoring for %s: %d", m_action_name.c_str(), m_groot_server_port);
     }
 
     return true;
 }
 
 template <class ActionT> void BtActionServer<ActionT>::executeCallback() {
-    if (!on_goal_received_callback_(action_server_->get_current_goal())) {
+    if (!m_on_goal_received_callback(m_action_server->get_current_goal())) {
         auto result = std::make_shared<typename ActionT::Result>();
         populateErrorCode(result);
-        action_server_->terminate_current(result);
+        m_action_server->terminate_current(result);
         cleanErrorCodes();
         return;
     }
 
     auto is_canceling = [&]() {
-        if (action_server_ == nullptr) {
-            RCLCPP_DEBUG(logger_, "Action server unavailable. Canceling.");
+        if (m_action_server == nullptr) {
+            RCLCPP_DEBUG(m_logger, "Action server unavailable. Canceling.");
             return true;
         }
-        if (!action_server_->is_server_active()) {
-            RCLCPP_DEBUG(logger_, "Action server is inactive. Canceling.");
+        if (!m_action_server->is_server_active()) {
+            RCLCPP_DEBUG(m_logger, "Action server is inactive. Canceling.");
             return true;
         }
-        return action_server_->is_cancel_requested();
+        return m_action_server->is_cancel_requested();
     };
 
     auto on_loop = [&]() {
-        if (action_server_->is_preempt_requested() && on_preempt_callback_) {
-            on_preempt_callback_(action_server_->get_pending_goal());
+        if (m_action_server->is_preempt_requested() && m_on_preempt_callback) {
+            m_on_preempt_callback(m_action_server->get_pending_goal());
         }
-        topic_logger_->flush();
-        on_loop_callback_();
+        m_topic_logger->flush();
+        m_on_loop_callback();
     };
 
-    nav3d_behavior_tree::BtStatus rc = bt_->run(&tree_, on_loop, is_canceling, bt_loop_duration_);
+    nav3d_behavior_tree::BtStatus rc = m_bt->run(&m_tree, on_loop, is_canceling, m_bt_loop_duration);
 
-    bt_->haltAllActions(tree_);
+    m_bt->haltAllActions(m_tree);
 
     auto result = std::make_shared<typename ActionT::Result>();
 
     populateErrorCode(result);
 
-    on_completion_callback_(result, rc);
+    m_on_completion_callback(result, rc);
 
     switch (rc) {
     case nav3d_behavior_tree::BtStatus::SUCCEEDED:
-        action_server_->succeeded_current(result);
-        RCLCPP_INFO(logger_, "Goal succeeded");
+        m_action_server->succeeded_current(result);
+        RCLCPP_INFO(m_logger, "Goal succeeded");
         break;
 
     case nav3d_behavior_tree::BtStatus::FAILED:
-        action_server_->terminate_current(result);
-        RCLCPP_ERROR(logger_, "Goal failed error_code:%d error_msg:'%s'", result->error_code,
+        m_action_server->terminate_current(result);
+        RCLCPP_ERROR(m_logger, "Goal failed error_code:%d error_msg:'%s'", result->error_code,
                      result->error_msg.c_str());
         break;
 
     case nav3d_behavior_tree::BtStatus::CANCELED:
-        action_server_->terminate_all(result);
-        RCLCPP_INFO(logger_, "Goal canceled");
+        m_action_server->terminate_all(result);
+        RCLCPP_INFO(m_logger, "Goal canceled");
         break;
     }
 
@@ -289,22 +289,22 @@ template <class ActionT> void BtActionServer<ActionT>::executeCallback() {
 
 template <class ActionT>
 void BtActionServer<ActionT>::setInternalError(uint16_t error_code, const std::string& error_msg) {
-    internal_error_code_ = error_code;
-    internal_error_msg_ = error_msg;
-    RCLCPP_ERROR(logger_, "Setting internal error error_code:%d, error_msg:%s", internal_error_code_,
-                 internal_error_msg_.c_str());
+    m_internal_error_code = error_code;
+    m_internal_error_msg = error_msg;
+    RCLCPP_ERROR(m_logger, "Setting internal error error_code:%d, error_msg:%s", m_internal_error_code,
+                 m_internal_error_msg.c_str());
 }
 
 template <class ActionT> void BtActionServer<ActionT>::resetInternalError(void) {
-    internal_error_code_ = ActionT::Result::NONE;
-    internal_error_msg_ = "";
+    m_internal_error_code = ActionT::Result::NONE;
+    m_internal_error_msg = "";
 }
 
 template <class ActionT>
 bool BtActionServer<ActionT>::populateInternalError(typename std::shared_ptr<typename ActionT::Result> result) {
-    if (internal_error_code_ != ActionT::Result::NONE) {
-        result->error_code = internal_error_code_;
-        result->error_msg = internal_error_msg_;
+    if (m_internal_error_code != ActionT::Result::NONE) {
+        result->error_code = m_internal_error_code;
+        result->error_msg = m_internal_error_msg;
         return true;
     }
     return false;
@@ -316,22 +316,22 @@ void BtActionServer<ActionT>::populateErrorCode(typename std::shared_ptr<typenam
     std::string highest_priority_error_msg = "";
     std::string name;
 
-    if (internal_error_code_ != 0) {
-        highest_priority_error_code = internal_error_code_;
-        highest_priority_error_msg = internal_error_msg_;
+    if (m_internal_error_code != 0) {
+        highest_priority_error_code = m_internal_error_code;
+        highest_priority_error_msg = m_internal_error_msg;
     }
 
-    for (const auto& error_code_name_prefix : error_code_name_prefixes_) {
+    for (const auto& error_code_name_prefix : m_error_code_name_prefixes) {
         try {
             name = error_code_name_prefix + "_error_code";
-            int current_error_code = blackboard_->get<int>(name);
+            int current_error_code = m_blackboard->get<int>(name);
             if (current_error_code != 0 && current_error_code < highest_priority_error_code) {
                 highest_priority_error_code = current_error_code;
                 name = error_code_name_prefix + "_error_msg";
-                highest_priority_error_msg = blackboard_->get<std::string>(name);
+                highest_priority_error_msg = m_blackboard->get<std::string>(name);
             }
         } catch (...) {
-            RCLCPP_DEBUG(logger_, "Failed to get error code name: %s from blackboard", name.c_str());
+            RCLCPP_DEBUG(m_logger, "Failed to get error code name: %s from blackboard", name.c_str());
         }
     }
 
@@ -343,11 +343,11 @@ void BtActionServer<ActionT>::populateErrorCode(typename std::shared_ptr<typenam
 
 template <class ActionT> void BtActionServer<ActionT>::cleanErrorCodes() {
     std::string name;
-    for (const auto& error_code_name_prefix : error_code_name_prefixes_) {
+    for (const auto& error_code_name_prefix : m_error_code_name_prefixes) {
         name = error_code_name_prefix + "_error_code";
-        blackboard_->set<unsigned short>(name, 0);
+        m_blackboard->set<unsigned short>(name, 0);
         name = error_code_name_prefix + "_error_msg";
-        blackboard_->set<std::string>(name, "");
+        m_blackboard->set<std::string>(name, "");
     }
     resetInternalError();
 }

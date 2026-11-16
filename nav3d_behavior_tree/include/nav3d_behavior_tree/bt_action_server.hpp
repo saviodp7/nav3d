@@ -42,33 +42,33 @@ template <class ActionT> class BtActionServer {
 
     bool loadBehaviorTree(const std::string& bt_xml_filename = "");
 
-    BT::Blackboard::Ptr getBlackboard() const { return blackboard_; }
+    BT::Blackboard::Ptr getBlackboard() const { return m_blackboard; }
 
-    std::string getCurrentBTFilename() const { return current_bt_xml_filename_; }
+    std::string getCurrentBTFilename() const { return m_current_bt_xml_filename; }
 
-    std::string getDefaultBTFilename() const { return default_bt_xml_filename_; }
+    std::string getDefaultBTFilename() const { return m_default_bt_xml_filename; }
 
     const std::shared_ptr<const typename ActionT::Goal> acceptPendingGoal() {
-        return action_server_->accept_pending_goal();
+        return m_action_server->accept_pending_goal();
     }
 
-    void terminatePendingGoal() { action_server_->terminate_pending_goal(); }
+    void terminatePendingGoal() { m_action_server->terminate_pending_goal(); }
 
     const std::shared_ptr<const typename ActionT::Goal> getCurrentGoal() const {
-        return action_server_->get_current_goal();
+        return m_action_server->get_current_goal();
     }
 
     const std::shared_ptr<const typename ActionT::Goal> getPendingGoal() const {
-        return action_server_->get_pending_goal();
+        return m_action_server->get_pending_goal();
     }
 
     void publishFeedback(typename std::shared_ptr<typename ActionT::Feedback> feedback) {
-        action_server_->publish_feedback(feedback);
+        m_action_server->publish_feedback(feedback);
     }
 
-    const BT::Tree& getTree() const { return tree_; }
+    const BT::Tree& getTree() const { return m_tree; }
 
-    void haltTree() { tree_.haltTree(); }
+    void haltTree() { m_tree.haltTree(); }
 
     void setInternalError(uint16_t error_code, const std::string& error_msg);
     void resetInternalError(void);
@@ -79,42 +79,42 @@ template <class ActionT> class BtActionServer {
     void populateErrorCode(typename std::shared_ptr<typename ActionT::Result> result);
     void cleanErrorCodes();
 
-    std::string action_name_;
-    std::shared_ptr<ActionServer> action_server_;
-    BT::Tree tree_;
-    BT::Blackboard::Ptr blackboard_;
+    std::string m_action_name;
+    std::shared_ptr<ActionServer> m_action_server;
+    BT::Tree m_tree;
+    BT::Blackboard::Ptr m_blackboard;
 
-    std::string current_bt_xml_filename_;
-    std::string default_bt_xml_filename_;
+    std::string m_current_bt_xml_filename;
+    std::string m_default_bt_xml_filename;
 
-    std::unique_ptr<nav3d_behavior_tree::BehaviorTreeEngine> bt_;
-    std::vector<std::string> plugin_lib_names_;
-    std::vector<std::string> error_code_name_prefixes_;
+    std::unique_ptr<nav3d_behavior_tree::BehaviorTreeEngine> m_bt;
+    std::vector<std::string> m_plugin_lib_names;
+    std::vector<std::string> m_error_code_name_prefixes;
 
-    rclcpp::Node::SharedPtr client_node_;
-    rclcpp_lifecycle::LifecycleNode::WeakPtr node_;
+    rclcpp::Node::SharedPtr m_client_node;
+    rclcpp_lifecycle::LifecycleNode::WeakPtr m_node;
 
-    rclcpp::Clock::SharedPtr clock_;
-    rclcpp::Logger logger_{rclcpp::get_logger("BtActionServer")};
+    rclcpp::Clock::SharedPtr m_clock;
+    rclcpp::Logger m_logger{rclcpp::get_logger("BtActionServer")};
 
-    std::unique_ptr<RosTopicLogger> topic_logger_;
+    std::unique_ptr<RosTopicLogger> m_topic_logger;
 
-    std::chrono::milliseconds bt_loop_duration_;
-    std::chrono::milliseconds default_server_timeout_;
-    std::chrono::milliseconds wait_for_service_timeout_;
+    std::chrono::milliseconds m_bt_loop_duration;
+    std::chrono::milliseconds m_default_server_timeout;
+    std::chrono::milliseconds m_wait_for_service_timeout;
 
-    bool always_reload_bt_xml_ = false;
+    bool m_always_reload_bt_xml = false;
 
-    bool enable_groot_monitoring_ = true;
-    int groot_server_port_ = 1667;
+    bool m_enable_groot_monitoring = true;
+    int m_groot_server_port = 1667;
 
-    OnGoalReceivedCallback on_goal_received_callback_;
-    OnLoopCallback on_loop_callback_;
-    OnPreemptCallback on_preempt_callback_;
-    OnCompletionCallback on_completion_callback_;
+    OnGoalReceivedCallback m_on_goal_received_callback;
+    OnLoopCallback m_on_loop_callback;
+    OnPreemptCallback m_on_preempt_callback;
+    OnCompletionCallback m_on_completion_callback;
 
-    uint16_t internal_error_code_;
-    std::string internal_error_msg_;
+    uint16_t m_internal_error_code;
+    std::string m_internal_error_msg;
 };
 
 } // namespace nav3d_behavior_tree

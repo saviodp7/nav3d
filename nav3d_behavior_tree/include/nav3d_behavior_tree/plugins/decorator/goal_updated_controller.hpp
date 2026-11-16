@@ -30,9 +30,9 @@ class GoalUpdatedController : public BT::DecoratorNode {
   private:
     BT::NodeStatus tick() override;
 
-    bool goal_was_updated_;
-    geometry_msgs::msg::PoseStamped goal_;
-    nav_msgs::msg::Goals goals_;
+    bool m_goal_was_updated;
+    geometry_msgs::msg::PoseStamped m_goal;
+    nav_msgs::msg::Goals m_goals;
 };
 
 } // namespace nav3d_behavior_tree

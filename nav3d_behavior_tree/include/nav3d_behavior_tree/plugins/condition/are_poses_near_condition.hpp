@@ -30,10 +30,10 @@ class ArePosesNearCondition : public BT::ConditionNode {
     }
 
   private:
-    rclcpp::Node::SharedPtr node_;
-    std::shared_ptr<tf2_ros::Buffer> tf_;
-    double transform_tolerance_;
-    std::string global_frame_;
+    rclcpp::Node::SharedPtr m_node;
+    std::shared_ptr<tf2_ros::Buffer> m_tf;
+    double m_transform_tolerance;
+    std::string m_global_frame;
 };
 
 } // namespace nav3d_behavior_tree

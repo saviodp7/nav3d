@@ -15,10 +15,10 @@ namespace nav3d_behavior_tree {
 BehaviorTreeEngine::BehaviorTreeEngine(const std::vector<std::string>& plugin_libraries, rclcpp::Node::SharedPtr node) {
     BT::SharedLibrary loader;
     for (const auto& p : plugin_libraries) {
-        factory_.registerFromPlugin(loader.getOSName(p));
+        m_factory.registerFromPlugin(loader.getOSName(p));
     }
 
-    clock_ = node->get_clock();
+    m_clock = node->get_clock();
 
     BT::ReactiveSequence::EnableException(false);
     BT::ReactiveFallback::EnableException(false);
@@ -41,7 +41,7 @@ BtStatus BehaviorTreeEngine::run(BT::Tree* tree, std::function<void()> onLoop, s
             onLoop();
 
             if (!loopRate.sleep()) {
-                RCLCPP_DEBUG_THROTTLE(rclcpp::get_logger("BehaviorTreeEngine"), *clock_, 1000,
+                RCLCPP_DEBUG_THROTTLE(rclcpp::get_logger("BehaviorTreeEngine"), *m_clock, 1000,
                                       "Behavior Tree tick rate %0.2f was exceeded!",
                                       1.0 / (loopRate.period().count() * 1.0e-9));
             }
@@ -56,23 +56,23 @@ BtStatus BehaviorTreeEngine::run(BT::Tree* tree, std::function<void()> onLoop, s
 }
 
 BT::Tree BehaviorTreeEngine::createTreeFromText(const std::string& xml_string, BT::Blackboard::Ptr blackboard) {
-    return factory_.createTreeFromText(xml_string, blackboard);
+    return m_factory.createTreeFromText(xml_string, blackboard);
 }
 
 BT::Tree BehaviorTreeEngine::createTreeFromFile(const std::string& file_path, BT::Blackboard::Ptr blackboard) {
-    return factory_.createTreeFromFile(file_path, blackboard);
+    return m_factory.createTreeFromFile(file_path, blackboard);
 }
 
 void BehaviorTreeEngine::addGrootMonitoring(BT::Tree* tree, uint16_t server_port) {
-    groot_monitor_ = std::make_unique<BT::Groot2Publisher>(*tree, server_port);
+    m_groot_monitor = std::make_unique<BT::Groot2Publisher>(*tree, server_port);
 
     BT::RegisterJsonDefinition<builtin_interfaces::msg::Time>();
     BT::RegisterJsonDefinition<std_msgs::msg::Header>();
 }
 
 void BehaviorTreeEngine::resetGrootMonitor() {
-    if (groot_monitor_) {
-        groot_monitor_.reset();
+    if (m_groot_monitor) {
+        m_groot_monitor.reset();
     }
 }
 

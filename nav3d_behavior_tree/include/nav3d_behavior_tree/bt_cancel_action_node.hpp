@@ -17,22 +17,22 @@ template <class ActionT> class BtCancelActionNode : public BT::ActionNodeBase {
   public:
     BtCancelActionNode(const std::string& xml_tag_name, const std::string& action_name,
                        const BT::NodeConfiguration& conf)
-        : BT::ActionNodeBase(xml_tag_name, conf), action_name_(action_name) {
-        node_ = config().blackboard->template get<rclcpp::Node::SharedPtr>("node");
-        callback_group_ = node_->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive, false);
-        callback_group_executor_.add_callback_group(callback_group_, node_->get_node_base_interface());
+        : BT::ActionNodeBase(xml_tag_name, conf), m_action_name(action_name) {
+        m_node = config().blackboard->template get<rclcpp::Node::SharedPtr>("node");
+        m_callback_group = m_node->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive, false);
+        m_callback_group_executor.add_callback_group(m_callback_group, m_node->get_node_base_interface());
 
-        getInputOrBlackboard("server_timeout", server_timeout_);
-        wait_for_service_timeout_ =
+        getInputOrBlackboard("server_timeout", m_server_timeout);
+        m_wait_for_service_timeout =
             config().blackboard->template get<std::chrono::milliseconds>("wait_for_service_timeout");
 
         std::string remapped_action_name;
         if (getInput("server_name", remapped_action_name)) {
-            action_name_ = remapped_action_name;
+            m_action_name = remapped_action_name;
         }
-        createActionClient(action_name_);
+        createActionClient(m_action_name);
 
-        RCLCPP_DEBUG(node_->get_logger(), "\"%s\" BtCancelActionNode initialized", xml_tag_name.c_str());
+        RCLCPP_DEBUG(m_node->get_logger(), "\"%s\" BtCancelActionNode initialized", xml_tag_name.c_str());
     }
 
     BtCancelActionNode() = delete;
@@ -40,12 +40,12 @@ template <class ActionT> class BtCancelActionNode : public BT::ActionNodeBase {
     virtual ~BtCancelActionNode() = default;
 
     void createActionClient(const std::string& action_name) {
-        action_client_ = rclcpp_action::create_client<ActionT>(node_, action_name, callback_group_);
+        m_action_client = rclcpp_action::create_client<ActionT>(m_node, action_name, m_callback_group);
 
-        RCLCPP_DEBUG(node_->get_logger(), "Waiting for \"%s\" action server", action_name.c_str());
-        if (!action_client_->wait_for_action_server(wait_for_service_timeout_)) {
-            RCLCPP_ERROR(node_->get_logger(), "\"%s\" action server not available after waiting for %.2fs",
-                         action_name.c_str(), wait_for_service_timeout_.count() / 1000.0);
+        RCLCPP_DEBUG(m_node->get_logger(), "Waiting for \"%s\" action server", action_name.c_str());
+        if (!m_action_client->wait_for_action_server(m_wait_for_service_timeout)) {
+            RCLCPP_ERROR(m_node->get_logger(), "\"%s\" action server not available after waiting for %.2fs",
+                         action_name.c_str(), m_wait_for_service_timeout.count() / 1000.0);
             throw std::runtime_error(std::string("Action server ") + action_name + std::string(" not available"));
         }
     }
@@ -64,12 +64,12 @@ template <class ActionT> class BtCancelActionNode : public BT::ActionNodeBase {
     BT::NodeStatus tick() override {
         setStatus(BT::NodeStatus::RUNNING);
 
-        rclcpp::Time goal_expiry_time = node_->now() - std::chrono::milliseconds(10);
-        auto future_cancel = action_client_->async_cancel_goals_before(goal_expiry_time);
+        rclcpp::Time goal_expiry_time = m_node->now() - std::chrono::milliseconds(10);
+        auto future_cancel = m_action_client->async_cancel_goals_before(goal_expiry_time);
 
-        if (callback_group_executor_.spin_until_future_complete(future_cancel, server_timeout_) !=
+        if (m_callback_group_executor.spin_until_future_complete(future_cancel, m_server_timeout) !=
             rclcpp::FutureReturnCode::SUCCESS) {
-            RCLCPP_ERROR(node_->get_logger(), "Failed to cancel the action server for %s", action_name_.c_str());
+            RCLCPP_ERROR(m_node->get_logger(), "Failed to cancel the action server for %s", m_action_name.c_str());
             return BT::NodeStatus::FAILURE;
         }
 
@@ -77,15 +77,15 @@ template <class ActionT> class BtCancelActionNode : public BT::ActionNodeBase {
     }
 
   protected:
-    std::string action_name_;
-    std::shared_ptr<rclcpp_action::Client<ActionT>> action_client_;
+    std::string m_action_name;
+    std::shared_ptr<rclcpp_action::Client<ActionT>> m_action_client;
 
-    rclcpp::Node::SharedPtr node_;
-    rclcpp::CallbackGroup::SharedPtr callback_group_;
-    rclcpp::executors::SingleThreadedExecutor callback_group_executor_;
+    rclcpp::Node::SharedPtr m_node;
+    rclcpp::CallbackGroup::SharedPtr m_callback_group;
+    rclcpp::executors::SingleThreadedExecutor m_callback_group_executor;
 
-    std::chrono::milliseconds server_timeout_;
-    std::chrono::milliseconds wait_for_service_timeout_;
+    std::chrono::milliseconds m_server_timeout;
+    std::chrono::milliseconds m_wait_for_service_timeout;
 };
 
 } // namespace nav3d_behavior_tree

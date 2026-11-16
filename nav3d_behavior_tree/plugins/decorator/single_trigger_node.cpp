@@ -6,16 +6,16 @@
 namespace nav3d_behavior_tree {
 
 SingleTrigger::SingleTrigger(const std::string& name, const BT::NodeConfiguration& conf)
-    : BT::DecoratorNode(name, conf), first_time_(true) {}
+    : BT::DecoratorNode(name, conf), m_first_time(true) {}
 
 BT::NodeStatus SingleTrigger::tick() {
     if (!BT::isStatusActive(status())) {
-        first_time_ = true;
+        m_first_time = true;
     }
 
     setStatus(BT::NodeStatus::RUNNING);
 
-    if (first_time_) {
+    if (m_first_time) {
         const BT::NodeStatus child_state = child_node_->executeTick();
 
         switch (child_state) {
@@ -25,11 +25,11 @@ BT::NodeStatus SingleTrigger::tick() {
 
         case BT::NodeStatus::FAILURE:
         case BT::NodeStatus::SUCCESS:
-            first_time_ = false;
+            m_first_time = false;
             return child_state;
 
         default:
-            first_time_ = false;
+            m_first_time = false;
             return BT::NodeStatus::FAILURE;
         }
     }

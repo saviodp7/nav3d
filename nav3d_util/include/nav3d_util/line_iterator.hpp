@@ -7,86 +7,86 @@ namespace nav3d_util {
 class LineIterator {
   public:
     LineIterator(int x0, int y0, int x1, int y1)
-        : x0_(x0), y0_(y0), x1_(x1), y1_(y1), x_(x0), y_(y0), deltax_(std::abs(x1 - x0)), deltay_(std::abs(y1 - y0)),
-          curpixel_(0) {
-        if (x1_ >= x0_) {
-            xinc1_ = 1;
-            xinc2_ = 1;
+        : m_x0(x0), m_y0(y0), m_x1(x1), m_y1(y1), m_x(x0), m_y(y0), m_deltax(std::abs(x1 - x0)),
+          m_deltay(std::abs(y1 - y0)), m_curpixel(0) {
+        if (m_x1 >= m_x0) {
+            m_xinc1 = 1;
+            m_xinc2 = 1;
         } else {
-            xinc1_ = -1;
-            xinc2_ = -1;
+            m_xinc1 = -1;
+            m_xinc2 = -1;
         }
 
-        if (y1_ >= y0_) {
-            yinc1_ = 1;
-            yinc2_ = 1;
+        if (m_y1 >= m_y0) {
+            m_yinc1 = 1;
+            m_yinc2 = 1;
         } else {
-            yinc1_ = -1;
-            yinc2_ = -1;
+            m_yinc1 = -1;
+            m_yinc2 = -1;
         }
 
-        if (deltax_ >= deltay_) {
-            xinc1_ = 0;
-            yinc2_ = 0;
-            den_ = deltax_;
-            num_ = deltax_ / 2;
-            numadd_ = deltay_;
-            numpixels_ = deltax_;
+        if (m_deltax >= m_deltay) {
+            m_xinc1 = 0;
+            m_yinc2 = 0;
+            m_den = m_deltax;
+            m_num = m_deltax / 2;
+            m_numadd = m_deltay;
+            m_numpixels = m_deltax;
         } else {
-            xinc2_ = 0;
-            yinc1_ = 0;
-            den_ = deltay_;
-            num_ = deltay_ / 2;
-            numadd_ = deltax_;
-            numpixels_ = deltay_;
+            m_xinc2 = 0;
+            m_yinc1 = 0;
+            m_den = m_deltay;
+            m_num = m_deltay / 2;
+            m_numadd = m_deltax;
+            m_numpixels = m_deltay;
         }
     }
 
-    bool isValid() const { return curpixel_ <= numpixels_; }
+    bool isValid() const { return m_curpixel <= m_numpixels; }
 
     void advance() {
-        num_ += numadd_;
-        if (num_ >= den_) {
-            num_ -= den_;
-            x_ += xinc1_;
-            y_ += yinc1_;
+        m_num += m_numadd;
+        if (m_num >= m_den) {
+            m_num -= m_den;
+            m_x += m_xinc1;
+            m_y += m_yinc1;
         }
-        x_ += xinc2_;
-        y_ += yinc2_;
-        ++curpixel_;
+        m_x += m_xinc2;
+        m_y += m_yinc2;
+        ++m_curpixel;
     }
 
-    int getX() const { return x_; }
-    int getY() const { return y_; }
+    int getX() const { return m_x; }
+    int getY() const { return m_y; }
 
-    int getX0() const { return x0_; }
-    int getY0() const { return y0_; }
+    int getX0() const { return m_x0; }
+    int getY0() const { return m_y0; }
 
-    int getX1() const { return x1_; }
-    int getY1() const { return y1_; }
+    int getX1() const { return m_x1; }
+    int getY1() const { return m_y1; }
 
   private:
-    int x0_;
-    int y0_;
-    int x1_;
-    int y1_;
+    int m_x0;
+    int m_y0;
+    int m_x1;
+    int m_y1;
 
-    int x_;
-    int y_;
+    int m_x;
+    int m_y;
 
-    int deltax_;
-    int deltay_;
+    int m_deltax;
+    int m_deltay;
 
-    int curpixel_;
+    int m_curpixel;
 
-    int xinc1_{0};
-    int xinc2_{0};
-    int yinc1_{0};
-    int yinc2_{0};
-    int den_{0};
-    int num_{0};
-    int numadd_{0};
-    int numpixels_{0};
+    int m_xinc1{0};
+    int m_xinc2{0};
+    int m_yinc1{0};
+    int m_yinc2{0};
+    int m_den{0};
+    int m_num{0};
+    int m_numadd{0};
+    int m_numpixels{0};
 };
 
 } // namespace nav3d_util

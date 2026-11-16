@@ -16,7 +16,7 @@ class SingleTrigger : public BT::DecoratorNode {
   private:
     BT::NodeStatus tick() override;
 
-    bool first_time_;
+    bool m_first_time;
 };
 
 } // namespace nav3d_behavior_tree

@@ -13,27 +13,27 @@ void ComputeRouteAction::on_tick() {
     bool use_poses = false, use_start = false;
     getInput("use_poses", use_poses);
     if (use_poses) {
-        goal_.use_poses = true;
-        getInput("goal", goal_.goal);
+        m_goal.use_poses = true;
+        getInput("goal", m_goal.goal);
 
-        goal_.use_start = false;
+        m_goal.use_start = false;
         getInput("use_start", use_start);
         if (use_start) {
-            getInput("start", goal_.start);
-            goal_.use_start = true;
+            getInput("start", m_goal.start);
+            m_goal.use_start = true;
         }
     } else {
-        getInput("start_id", goal_.start_id);
-        getInput("goal_id", goal_.goal_id);
-        goal_.use_start = false;
-        goal_.use_poses = false;
+        getInput("start_id", m_goal.start_id);
+        getInput("goal_id", m_goal.goal_id);
+        m_goal.use_start = false;
+        m_goal.use_poses = false;
     }
 }
 
 BT::NodeStatus ComputeRouteAction::on_success() {
-    setOutput("path", result_.result->path);
-    setOutput("route", result_.result->route);
-    setOutput("planning_time", result_.result->planning_time);
+    setOutput("path", m_result.result->path);
+    setOutput("route", m_result.result->route);
+    setOutput("planning_time", m_result.result->planning_time);
     setOutput("error_code_id", ActionResult::NONE);
     setOutput("error_msg", "");
     return BT::NodeStatus::SUCCESS;
@@ -51,8 +51,8 @@ void ComputeRouteAction::resetPorts() {
 
 BT::NodeStatus ComputeRouteAction::on_aborted() {
     resetPorts();
-    setOutput("error_code_id", result_.result->error_code);
-    setOutput("error_msg", result_.result->error_msg);
+    setOutput("error_code_id", m_result.result->error_code);
+    setOutput("error_msg", m_result.result->error_msg);
     return BT::NodeStatus::FAILURE;
 }
 

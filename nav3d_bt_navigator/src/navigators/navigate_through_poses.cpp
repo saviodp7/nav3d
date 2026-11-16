@@ -12,25 +12,25 @@ namespace nav3d_bt_navigator {
 
 bool NavigateThroughPosesNavigator::configure(rclcpp_lifecycle::LifecycleNode::WeakPtr parent_node,
                                               std::shared_ptr<nav3d_util::OdomSmoother> odom_smoother) {
-    start_time_ = rclcpp::Time(0);
+    m_start_time = rclcpp::Time(0);
     auto node = parent_node.lock();
 
     if (!node->has_parameter("goals_blackboard_id")) {
         node->declare_parameter("goals_blackboard_id", std::string("goals"));
     }
-    goals_blackboard_id_ = node->get_parameter("goals_blackboard_id").as_string();
+    m_goals_blackboard_id = node->get_parameter("goals_blackboard_id").as_string();
 
     if (!node->has_parameter("path_blackboard_id")) {
         node->declare_parameter("path_blackboard_id", std::string("path"));
     }
-    path_blackboard_id_ = node->get_parameter("path_blackboard_id").as_string();
+    m_path_blackboard_id = node->get_parameter("path_blackboard_id").as_string();
 
     if (!node->has_parameter("waypoint_statuses_blackboard_id")) {
         node->declare_parameter("waypoint_statuses_blackboard_id", std::string("waypoint_statuses"));
     }
-    waypoint_statuses_blackboard_id_ = node->get_parameter("waypoint_statuses_blackboard_id").as_string();
+    m_waypoint_statuses_blackboard_id = node->get_parameter("waypoint_statuses_blackboard_id").as_string();
 
-    odom_smoother_ = odom_smoother;
+    m_odom_smoother = odom_smoother;
 
     if (!node->has_parameter(getName() + ".enable_groot_monitoring")) {
         node->declare_parameter(getName() + ".enable_groot_monitoring", false);
@@ -40,8 +40,8 @@ bool NavigateThroughPosesNavigator::configure(rclcpp_lifecycle::LifecycleNode::W
         node->declare_parameter(getName() + ".groot_server_port", 1669);
     }
 
-    bt_action_server_->setGrootMonitoring(node->get_parameter(getName() + ".enable_groot_monitoring").as_bool(),
-                                          node->get_parameter(getName() + ".groot_server_port").as_int());
+    m_bt_action_server->setGrootMonitoring(node->get_parameter(getName() + ".enable_groot_monitoring").as_bool(),
+                                           node->get_parameter(getName() + ".groot_server_port").as_int());
 
     return true;
 }
@@ -65,9 +65,9 @@ std::string NavigateThroughPosesNavigator::getDefaultBTFilepath(rclcpp_lifecycle
 bool NavigateThroughPosesNavigator::goalReceived(ActionT::Goal::ConstSharedPtr goal) {
     auto bt_xml_filename = goal->behavior_tree;
 
-    if (!bt_action_server_->loadBehaviorTree(bt_xml_filename)) {
-        bt_action_server_->setInternalError(ActionT::Result::FAILED_TO_LOAD_BEHAVIOR_TREE,
-                                            "Error loading XML file: " + bt_xml_filename + ". Navigation canceled.");
+    if (!m_bt_action_server->loadBehaviorTree(bt_xml_filename)) {
+        m_bt_action_server->setInternalError(ActionT::Result::FAILED_TO_LOAD_BEHAVIOR_TREE,
+                                             "Error loading XML file: " + bt_xml_filename + ". Navigation canceled.");
         return false;
     }
 
@@ -77,18 +77,18 @@ bool NavigateThroughPosesNavigator::goalReceived(ActionT::Goal::ConstSharedPtr g
 void NavigateThroughPosesNavigator::goalCompleted(typename ActionT::Result::SharedPtr result,
                                                   const nav3d_behavior_tree::BtStatus final_bt_status) {
     if (result->error_code == 0) {
-        if (bt_action_server_->populateInternalError(result)) {
-            RCLCPP_WARN(logger_, "NavigateThroughPosesNavigator::goalCompleted, internal error %d:'%s'.",
+        if (m_bt_action_server->populateInternalError(result)) {
+            RCLCPP_WARN(m_logger, "NavigateThroughPosesNavigator::goalCompleted, internal error %d:'%s'.",
                         result->error_code, result->error_msg.c_str());
         }
     } else {
-        RCLCPP_WARN(logger_, "NavigateThroughPosesNavigator::goalCompleted error %d:'%s'.", result->error_code,
+        RCLCPP_WARN(m_logger, "NavigateThroughPosesNavigator::goalCompleted error %d:'%s'.", result->error_code,
                     result->error_msg.c_str());
     }
 
-    auto blackboard = bt_action_server_->getBlackboard();
+    auto blackboard = m_bt_action_server->getBlackboard();
     auto waypoint_statuses =
-        blackboard->get<std::vector<nav3d_msgs::msg::WaypointStatus>>(waypoint_statuses_blackboard_id_);
+        blackboard->get<std::vector<nav3d_msgs::msg::WaypointStatus>>(m_waypoint_statuses_blackboard_id);
 
     auto integrate_waypoint_status = final_bt_status == nav3d_behavior_tree::BtStatus::SUCCEEDED
                                          ? nav3d_msgs::msg::WaypointStatus::COMPLETED
@@ -105,28 +105,28 @@ void NavigateThroughPosesNavigator::goalCompleted(typename ActionT::Result::Shar
 
 void NavigateThroughPosesNavigator::onLoop() {
     auto feedback_msg = std::make_shared<ActionT::Feedback>();
-    auto blackboard = bt_action_server_->getBlackboard();
+    auto blackboard = m_bt_action_server->getBlackboard();
 
     nav_msgs::msg::Goals goal_poses;
-    [[maybe_unused]] auto res = blackboard->get(goals_blackboard_id_, goal_poses);
+    [[maybe_unused]] auto res = blackboard->get(m_goals_blackboard_id, goal_poses);
 
     feedback_msg->waypoint_statuses =
-        blackboard->get<std::vector<nav3d_msgs::msg::WaypointStatus>>(waypoint_statuses_blackboard_id_);
+        blackboard->get<std::vector<nav3d_msgs::msg::WaypointStatus>>(m_waypoint_statuses_blackboard_id);
 
     if (goal_poses.goals.size() == 0) {
-        bt_action_server_->publishFeedback(feedback_msg);
+        m_bt_action_server->publishFeedback(feedback_msg);
         return;
     }
 
     geometry_msgs::msg::PoseStamped current_pose;
-    if (!nav3d_util::getCurrentPose(current_pose, *feedback_utils_.tf, feedback_utils_.global_frame,
-                                    feedback_utils_.robot_frame, feedback_utils_.transform_tolerance)) {
-        RCLCPP_ERROR(logger_, "Robot pose is not available.");
+    if (!nav3d_util::getCurrentPose(current_pose, *m_feedback_utils.tf, m_feedback_utils.global_frame,
+                                    m_feedback_utils.robot_frame, m_feedback_utils.transform_tolerance)) {
+        RCLCPP_ERROR(m_logger, "Robot pose is not available.");
         return;
     }
 
     nav_msgs::msg::Path current_path;
-    res = blackboard->get(path_blackboard_id_, current_path);
+    res = blackboard->get(m_path_blackboard_id, current_path);
     if (res && current_path.poses.size() > 0u) {
         auto find_closest_pose_idx = [&current_pose, &current_path]() {
             size_t closest_pose_idx = 0;
@@ -147,7 +147,7 @@ void NavigateThroughPosesNavigator::onLoop() {
 
         rclcpp::Duration estimated_time_remaining = rclcpp::Duration::from_seconds(0.0);
 
-        geometry_msgs::msg::Twist current_odom = odom_smoother_->getTwist();
+        geometry_msgs::msg::Twist current_odom = m_odom_smoother->getTwist();
         double current_linear_speed = std::hypot(current_odom.linear.x, current_odom.linear.y);
 
         if ((std::abs(current_linear_speed) > 0.01) && (distance_remaining > 0.1)) {
@@ -163,74 +163,74 @@ void NavigateThroughPosesNavigator::onLoop() {
     res = blackboard->get("number_recoveries", recovery_count);
     feedback_msg->number_of_recoveries = recovery_count;
     feedback_msg->current_pose = current_pose;
-    feedback_msg->navigation_time = clock_->now() - start_time_;
+    feedback_msg->navigation_time = m_clock->now() - m_start_time;
     feedback_msg->number_of_poses_remaining = goal_poses.goals.size();
 
-    bt_action_server_->publishFeedback(feedback_msg);
+    m_bt_action_server->publishFeedback(feedback_msg);
 }
 
 void NavigateThroughPosesNavigator::onPreempt(ActionT::Goal::ConstSharedPtr goal) {
-    RCLCPP_INFO(logger_, "Received goal preemption request");
+    RCLCPP_INFO(m_logger, "Received goal preemption request");
 
-    if (goal->behavior_tree == bt_action_server_->getCurrentBTFilename() ||
+    if (goal->behavior_tree == m_bt_action_server->getCurrentBTFilename() ||
         (goal->behavior_tree.empty() &&
-         bt_action_server_->getCurrentBTFilename() == bt_action_server_->getDefaultBTFilename())) {
-        if (!initializeGoalPoses(bt_action_server_->acceptPendingGoal())) {
-            RCLCPP_WARN(logger_, "Preemption request was rejected since the goal poses could not be "
-                                 "transformed. For now, continuing to track the last goal until completion.");
-            bt_action_server_->terminatePendingGoal();
+         m_bt_action_server->getCurrentBTFilename() == m_bt_action_server->getDefaultBTFilename())) {
+        if (!initializeGoalPoses(m_bt_action_server->acceptPendingGoal())) {
+            RCLCPP_WARN(m_logger, "Preemption request was rejected since the goal poses could not be "
+                                  "transformed. For now, continuing to track the last goal until completion.");
+            m_bt_action_server->terminatePendingGoal();
         }
     } else {
-        RCLCPP_WARN(logger_, "Preemption request was rejected since the requested BT XML file is not the same "
-                             "as the one that the current goal is executing. Preemption with a new BT is invalid "
-                             "since it would require cancellation of the previous goal instead of true preemption."
-                             "\nCancel the current goal and send a new action request if you want to use a "
-                             "different BT XML file. For now, continuing to track the last goal until completion.");
-        bt_action_server_->terminatePendingGoal();
+        RCLCPP_WARN(m_logger, "Preemption request was rejected since the requested BT XML file is not the same "
+                              "as the one that the current goal is executing. Preemption with a new BT is invalid "
+                              "since it would require cancellation of the previous goal instead of true preemption."
+                              "\nCancel the current goal and send a new action request if you want to use a "
+                              "different BT XML file. For now, continuing to track the last goal until completion.");
+        m_bt_action_server->terminatePendingGoal();
     }
 }
 
 bool NavigateThroughPosesNavigator::initializeGoalPoses(ActionT::Goal::ConstSharedPtr goal) {
     geometry_msgs::msg::PoseStamped current_pose;
-    if (!nav3d_util::getCurrentPose(current_pose, *feedback_utils_.tf, feedback_utils_.global_frame,
-                                    feedback_utils_.robot_frame, feedback_utils_.transform_tolerance)) {
-        bt_action_server_->setInternalError(ActionT::Result::TF_ERROR, "Initial robot pose is not available.");
+    if (!nav3d_util::getCurrentPose(current_pose, *m_feedback_utils.tf, m_feedback_utils.global_frame,
+                                    m_feedback_utils.robot_frame, m_feedback_utils.transform_tolerance)) {
+        m_bt_action_server->setInternalError(ActionT::Result::TF_ERROR, "Initial robot pose is not available.");
         return false;
     }
 
     nav_msgs::msg::Goals goals_array = goal->poses;
     int i = 0;
     for (auto& goal_pose : goals_array.goals) {
-        if (!nav3d_util::transformPoseInTargetFrame(goal_pose, goal_pose, *feedback_utils_.tf,
-                                                    feedback_utils_.global_frame,
-                                                    feedback_utils_.transform_tolerance)) {
-            bt_action_server_->setInternalError(ActionT::Result::TF_ERROR,
-                                                "Failed to transform a goal pose (" + std::to_string(i) +
-                                                    ") provided with frame_id '" + goal_pose.header.frame_id +
-                                                    "' to the global frame '" + feedback_utils_.global_frame + "'.");
+        if (!nav3d_util::transformPoseInTargetFrame(goal_pose, goal_pose, *m_feedback_utils.tf,
+                                                    m_feedback_utils.global_frame,
+                                                    m_feedback_utils.transform_tolerance)) {
+            m_bt_action_server->setInternalError(ActionT::Result::TF_ERROR,
+                                                 "Failed to transform a goal pose (" + std::to_string(i) +
+                                                     ") provided with frame_id '" + goal_pose.header.frame_id +
+                                                     "' to the global frame '" + m_feedback_utils.global_frame + "'.");
             return false;
         }
         i++;
     }
 
     if (goals_array.goals.size() > 0) {
-        RCLCPP_INFO(logger_, "Begin navigating from current location through %zu poses to (%.2f, %.2f)",
+        RCLCPP_INFO(m_logger, "Begin navigating from current location through %zu poses to (%.2f, %.2f)",
                     goals_array.goals.size(), goals_array.goals.back().pose.position.x,
                     goals_array.goals.back().pose.position.y);
     }
 
-    start_time_ = clock_->now();
-    auto blackboard = bt_action_server_->getBlackboard();
+    m_start_time = m_clock->now();
+    auto blackboard = m_bt_action_server->getBlackboard();
     blackboard->set("number_recoveries", 0);
 
-    blackboard->set<nav_msgs::msg::Goals>(goals_blackboard_id_, std::move(goals_array));
+    blackboard->set<nav_msgs::msg::Goals>(m_goals_blackboard_id, std::move(goals_array));
 
     std::vector<nav3d_msgs::msg::WaypointStatus> waypoint_statuses(goals_array.goals.size());
     for (size_t waypoint_index = 0; waypoint_index < goals_array.goals.size(); ++waypoint_index) {
         waypoint_statuses[waypoint_index].waypoint_index = waypoint_index;
         waypoint_statuses[waypoint_index].waypoint_pose = goals_array.goals[waypoint_index];
     }
-    blackboard->set<decltype(waypoint_statuses)>(waypoint_statuses_blackboard_id_, std::move(waypoint_statuses));
+    blackboard->set<decltype(waypoint_statuses)>(m_waypoint_statuses_blackboard_id, std::move(waypoint_statuses));
 
     return true;
 }

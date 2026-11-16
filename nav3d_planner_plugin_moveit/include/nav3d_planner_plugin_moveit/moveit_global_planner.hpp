@@ -36,26 +36,26 @@ class MoveItGlobalPlanner final : public nav3d_core::GlobalPlanner, public nav3d
                                    std::function<bool()> cancel_checker) override;
 
   private:
-    rclcpp_lifecycle::LifecycleNode::SharedPtr node_;
-    rclcpp::Logger logger_{rclcpp::get_logger("nav3d_planner_plugin_moveit")};
-    std::string name_;
-    std::shared_ptr<tf2_ros::Buffer> tf_;
+    rclcpp_lifecycle::LifecycleNode::SharedPtr m_node;
+    rclcpp::Logger m_logger{rclcpp::get_logger("nav3d_planner_plugin_moveit")};
+    std::string m_name;
+    std::shared_ptr<tf2_ros::Buffer> m_tf;
 
-    std::unique_ptr<MoveGroupInterface> move_group_interface_;
+    std::unique_ptr<MoveGroupInterface> m_move_group_interface;
 
-    std::string planning_group_{"x500_group"};
-    double planning_time_{10.0};
-    int planning_attempts_{3};
+    std::string m_planning_group{"x500_group"};
+    double m_planning_time{10.0};
+    int m_planning_attempts{3};
 
-    bool active_{false};
+    bool m_active{false};
 
-    int validity_step_{2};
-    int validity_max_checks_{200};
-    int validity_timeout_ms_{50};
-    std::string state_validity_service_name_{"check_state_validity"};
+    int m_validity_step{2};
+    int m_validity_max_checks{200};
+    int m_validity_timeout_ms{50};
+    std::string m_state_validity_service_name{"check_state_validity"};
 
-    std::string global_frame_{"map"};
-    double transform_tolerance_{0.1};
+    std::string m_global_frame{"map"};
+    double m_transform_tolerance{0.1};
 
     bool validatePose(const geometry_msgs::msg::PoseStamped& pose) const;
 

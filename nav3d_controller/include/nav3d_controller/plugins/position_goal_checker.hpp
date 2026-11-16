@@ -30,14 +30,14 @@ class PositionGoalChecker : public nav3d_core::GoalChecker {
     void setXYGoalTolerance(double tolerance);
 
   protected:
-    double xy_goal_tolerance_{0.25};
-    double xy_goal_tolerance_sq_{0.0625};
+    double m_xy_goal_tolerance{0.25};
+    double m_xy_goal_tolerance_sq{0.0625};
 
-    bool stateful_{true};
-    bool position_reached_{false};
+    bool m_stateful{true};
+    bool m_position_reached{false};
 
-    std::string plugin_name_;
-    rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr dyn_params_handler_;
+    std::string m_plugin_name;
+    rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr m_dyn_params_handler;
 
     rcl_interfaces::msg::SetParametersResult dynamicParametersCallback(std::vector<rclcpp::Parameter> parameters);
 };

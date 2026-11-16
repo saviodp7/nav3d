@@ -6,19 +6,19 @@
 namespace nav3d_behavior_tree {
 
 PublishPath::PublishPath(const std::string& name, const BT::NodeConfiguration& conf) : BT::ActionNodeBase(name, conf) {
-    node_ = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
-    getInput("topic_name", topic_name_);
-    getInput("queue_size", queue_size_);
+    m_node = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
+    getInput("topic_name", m_topic_name);
+    getInput("queue_size", m_queue_size);
     ensurePublisher();
 }
 
 void PublishPath::ensurePublisher() {
-    if (!node_) {
+    if (!m_node) {
         return;
     }
-    if (!pub_ || pub_->get_topic_name() != (std::string("/") + topic_name_)) {
-        rclcpp::QoS qos(std::max(1, queue_size_));
-        pub_ = node_->create_publisher<nav_msgs::msg::Path>(topic_name_, qos);
+    if (!m_pub || m_pub->get_topic_name() != (std::string("/") + m_topic_name)) {
+        rclcpp::QoS qos(std::max(1, m_queue_size));
+        m_pub = m_node->create_publisher<nav_msgs::msg::Path>(m_topic_name, qos);
     }
 }
 
@@ -28,24 +28,24 @@ BT::NodeStatus PublishPath::tick() {
         return BT::NodeStatus::FAILURE;
     }
 
-    std::string topic = topic_name_;
-    int qs = queue_size_;
+    std::string topic = m_topic_name;
+    int qs = m_queue_size;
 
     getInput("topic_name", topic);
     getInput("queue_size", qs);
 
-    if (topic != topic_name_ || qs != queue_size_) {
-        topic_name_ = std::move(topic);
-        queue_size_ = qs;
-        pub_.reset();
+    if (topic != m_topic_name || qs != m_queue_size) {
+        m_topic_name = std::move(topic);
+        m_queue_size = qs;
+        m_pub.reset();
         ensurePublisher();
     }
 
-    if (!pub_) {
+    if (!m_pub) {
         return BT::NodeStatus::FAILURE;
     }
 
-    pub_->publish(path);
+    m_pub->publish(path);
     return BT::NodeStatus::SUCCESS;
 }
 

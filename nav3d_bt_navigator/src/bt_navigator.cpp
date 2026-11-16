@@ -18,7 +18,7 @@ namespace nav3d_bt_navigator {
 
 BtNavigator::BtNavigator(rclcpp::NodeOptions options)
     : nav3d_util::LifecycleNode("bt_navigator", "", options.automatically_declare_parameters_from_overrides(true)),
-      class_loader_("nav3d_core", "nav3d_core::NavigatorBase") {
+      m_class_loader("nav3d_core", "nav3d_core::NavigatorBase") {
     RCLCPP_INFO(get_logger(), "Creating bt_navigator");
 
     declare_parameter_if_not_declared(this, "plugin_lib_names", rclcpp::ParameterValue(std::vector<std::string>{}));
@@ -34,18 +34,18 @@ BtNavigator::~BtNavigator() {}
 nav3d_util::CallbackReturn BtNavigator::on_configure(const rclcpp_lifecycle::State& state) {
     RCLCPP_INFO(get_logger(), "Configuring");
 
-    tf_ = std::make_shared<tf2_ros::Buffer>(get_clock());
+    m_tf = std::make_shared<tf2_ros::Buffer>(get_clock());
     auto timer_interface =
         std::make_shared<tf2_ros::CreateTimerROS>(get_node_base_interface(), get_node_timers_interface());
-    tf_->setCreateTimerInterface(timer_interface);
-    tf_->setUsingDedicatedThread(true);
-    tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_, this, false);
+    m_tf->setCreateTimerInterface(timer_interface);
+    m_tf->setUsingDedicatedThread(true);
+    m_tf_listener = std::make_shared<tf2_ros::TransformListener>(*m_tf, this, false);
 
-    global_frame_ = get_parameter("global_frame").as_string();
-    robot_frame_ = get_parameter("robot_base_frame").as_string();
-    transform_tolerance_ = get_parameter("transform_tolerance").as_double();
-    odom_topic_ = get_parameter("odom_topic").as_string();
-    filter_duration_ = get_parameter("filter_duration").as_double();
+    m_global_frame = get_parameter("global_frame").as_string();
+    m_robot_frame = get_parameter("robot_base_frame").as_string();
+    m_transform_tolerance = get_parameter("transform_tolerance").as_double();
+    m_odom_topic = get_parameter("odom_topic").as_string();
+    m_filter_duration = get_parameter("filter_duration").as_double();
 
     std::vector<std::string> plugin_lib_names;
     plugin_lib_names = nav3d_util::split(nav3d::details::BT_BUILTIN_PLUGINS, ';');
@@ -54,13 +54,13 @@ nav3d_util::CallbackReturn BtNavigator::on_configure(const rclcpp_lifecycle::Sta
     plugin_lib_names.insert(plugin_lib_names.end(), user_defined_plugins.begin(), user_defined_plugins.end());
 
     nav3d_core::FeedbackUtils feedback_utils;
-    feedback_utils.tf = tf_;
-    feedback_utils.global_frame = global_frame_;
-    feedback_utils.robot_frame = robot_frame_;
-    feedback_utils.transform_tolerance = transform_tolerance_;
+    feedback_utils.tf = m_tf;
+    feedback_utils.global_frame = m_global_frame;
+    feedback_utils.robot_frame = m_robot_frame;
+    feedback_utils.transform_tolerance = m_transform_tolerance;
 
     auto node = shared_from_this();
-    odom_smoother_ = std::make_shared<nav3d_util::OdomSmoother>(node, filter_duration_, odom_topic_);
+    m_odom_smoother = std::make_shared<nav3d_util::OdomSmoother>(node, m_filter_duration, m_odom_topic);
 
     const std::vector<std::string> default_navigator_ids = {"navigate_to_pose"};
     const std::vector<std::string> default_navigator_types = {
@@ -82,9 +82,9 @@ nav3d_util::CallbackReturn BtNavigator::on_configure(const rclcpp_lifecycle::Sta
             std::string navigator_type = nav3d_util::get_plugin_type_param(node, navigator_ids[i]);
             RCLCPP_INFO(get_logger(), "Creating navigator id %s of type %s", navigator_ids[i].c_str(),
                         navigator_type.c_str());
-            navigators_.push_back(class_loader_.createUniqueInstance(navigator_type));
-            if (!navigators_.back()->on_configure(node, plugin_lib_names, feedback_utils, &plugin_muxer_,
-                                                  odom_smoother_)) {
+            m_navigators.push_back(m_class_loader.createUniqueInstance(navigator_type));
+            if (!m_navigators.back()->on_configure(node, plugin_lib_names, feedback_utils, &m_plugin_muxer,
+                                                   m_odom_smoother)) {
                 return nav3d_util::CallbackReturn::FAILURE;
             }
         } catch (const std::exception& ex) {
@@ -102,8 +102,8 @@ nav3d_util::CallbackReturn BtNavigator::on_configure(const rclcpp_lifecycle::Sta
 
 nav3d_util::CallbackReturn BtNavigator::on_activate(const rclcpp_lifecycle::State& state) {
     RCLCPP_INFO(get_logger(), "Activating");
-    for (size_t i = 0; i != navigators_.size(); i++) {
-        if (!navigators_[i]->on_activate()) {
+    for (size_t i = 0; i != m_navigators.size(); i++) {
+        if (!m_navigators[i]->on_activate()) {
             on_deactivate(state);
             return nav3d_util::CallbackReturn::FAILURE;
         }
@@ -116,8 +116,8 @@ nav3d_util::CallbackReturn BtNavigator::on_activate(const rclcpp_lifecycle::Stat
 
 nav3d_util::CallbackReturn BtNavigator::on_deactivate(const rclcpp_lifecycle::State& /*state*/) {
     RCLCPP_INFO(get_logger(), "Deactivating");
-    for (size_t i = 0; i != navigators_.size(); i++) {
-        if (!navigators_[i]->on_deactivate()) {
+    for (size_t i = 0; i != m_navigators.size(); i++) {
+        if (!m_navigators[i]->on_deactivate()) {
             return nav3d_util::CallbackReturn::FAILURE;
         }
     }
@@ -130,16 +130,16 @@ nav3d_util::CallbackReturn BtNavigator::on_deactivate(const rclcpp_lifecycle::St
 nav3d_util::CallbackReturn BtNavigator::on_cleanup(const rclcpp_lifecycle::State& /*state*/) {
     RCLCPP_INFO(get_logger(), "Cleaning up");
 
-    tf_listener_.reset();
-    tf_.reset();
+    m_tf_listener.reset();
+    m_tf.reset();
 
-    for (size_t i = 0; i != navigators_.size(); i++) {
-        if (!navigators_[i]->on_cleanup()) {
+    for (size_t i = 0; i != m_navigators.size(); i++) {
+        if (!m_navigators[i]->on_cleanup()) {
             return nav3d_util::CallbackReturn::FAILURE;
         }
     }
 
-    navigators_.clear();
+    m_navigators.clear();
     RCLCPP_INFO(get_logger(), "Completed Cleaning up");
     return nav3d_util::CallbackReturn::SUCCESS;
 }

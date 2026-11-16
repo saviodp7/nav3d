@@ -6,12 +6,12 @@
 namespace nav3d_behavior_tree {
 
 RateController::RateController(const std::string& name, const BT::NodeConfiguration& conf)
-    : BT::DecoratorNode(name, conf), first_time_(false) {}
+    : BT::DecoratorNode(name, conf), m_first_time(false) {}
 
 void RateController::initialize() {
     double hz = 1.0;
     getInput("hz", hz);
-    period_ = 1.0 / hz;
+    m_period = 1.0 / hz;
 }
 
 BT::NodeStatus RateController::tick() {
@@ -20,20 +20,20 @@ BT::NodeStatus RateController::tick() {
     }
 
     if (!BT::isStatusActive(status())) {
-        start_ = std::chrono::high_resolution_clock::now();
-        first_time_ = true;
+        m_start = std::chrono::high_resolution_clock::now();
+        m_first_time = true;
     }
 
     setStatus(BT::NodeStatus::RUNNING);
 
     auto now = std::chrono::high_resolution_clock::now();
-    auto elapsed = now - start_;
+    auto elapsed = now - m_start;
 
     using float_seconds = std::chrono::duration<float>;
     auto seconds = std::chrono::duration_cast<float_seconds>(elapsed);
 
-    if (first_time_ || (child_node_->status() == BT::NodeStatus::RUNNING) || seconds.count() >= period_) {
-        first_time_ = false;
+    if (m_first_time || (child_node_->status() == BT::NodeStatus::RUNNING) || seconds.count() >= m_period) {
+        m_first_time = false;
         const BT::NodeStatus child_state = child_node_->executeTick();
 
         switch (child_state) {
@@ -43,7 +43,7 @@ BT::NodeStatus RateController::tick() {
             return child_state;
 
         case BT::NodeStatus::SUCCESS:
-            start_ = std::chrono::high_resolution_clock::now();
+            m_start = std::chrono::high_resolution_clock::now();
             return BT::NodeStatus::SUCCESS;
 
         default:

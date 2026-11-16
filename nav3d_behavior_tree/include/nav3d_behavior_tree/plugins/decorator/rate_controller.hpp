@@ -18,9 +18,9 @@ class RateController : public BT::DecoratorNode {
   private:
     BT::NodeStatus tick() override;
 
-    std::chrono::time_point<std::chrono::high_resolution_clock> start_;
-    double period_;
-    bool first_time_;
+    std::chrono::time_point<std::chrono::high_resolution_clock> m_start;
+    double m_period;
+    bool m_first_time;
 };
 
 } // namespace nav3d_behavior_tree

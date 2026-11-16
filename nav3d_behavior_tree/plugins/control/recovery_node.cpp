@@ -5,10 +5,10 @@
 namespace nav3d_behavior_tree {
 
 RecoveryNode::RecoveryNode(const std::string& name, const BT::NodeConfiguration& conf)
-    : BT::ControlNode::ControlNode(name, conf), current_child_idx_(0), number_of_retries_(1), retry_count_(0) {}
+    : BT::ControlNode::ControlNode(name, conf), m_current_child_idx(0), m_number_of_retries(1), m_retry_count(0) {}
 
 BT::NodeStatus RecoveryNode::tick() {
-    getInput("number_of_retries", number_of_retries_);
+    getInput("number_of_retries", m_number_of_retries);
     const unsigned children_count = children_nodes_.size();
 
     if (children_count != 2) {
@@ -17,11 +17,11 @@ BT::NodeStatus RecoveryNode::tick() {
 
     setStatus(BT::NodeStatus::RUNNING);
 
-    while (current_child_idx_ < children_count && retry_count_ <= number_of_retries_) {
-        TreeNode* child_node = children_nodes_[current_child_idx_];
+    while (m_current_child_idx < children_count && m_retry_count <= m_number_of_retries) {
+        TreeNode* child_node = children_nodes_[m_current_child_idx];
         const BT::NodeStatus child_status = child_node->executeTick();
 
-        if (current_child_idx_ == 0) {
+        if (m_current_child_idx == 0) {
             switch (child_status) {
             case BT::NodeStatus::SKIPPED:
                 halt();
@@ -36,9 +36,9 @@ BT::NodeStatus RecoveryNode::tick() {
                 return BT::NodeStatus::RUNNING;
 
             case BT::NodeStatus::FAILURE:
-                if (retry_count_ < number_of_retries_) {
+                if (m_retry_count < m_number_of_retries) {
                     ControlNode::haltChild(0);
-                    current_child_idx_++;
+                    m_current_child_idx++;
                     break;
                 } else {
                     halt();
@@ -49,10 +49,10 @@ BT::NodeStatus RecoveryNode::tick() {
                 throw BT::LogicError("A child node must never return IDLE");
             }
 
-        } else if (current_child_idx_ == 1) {
+        } else if (m_current_child_idx == 1) {
             switch (child_status) {
             case BT::NodeStatus::SKIPPED:
-                current_child_idx_ = 0;
+                m_current_child_idx = 0;
                 ControlNode::haltChild(1);
                 return BT::NodeStatus::FAILURE;
 
@@ -61,8 +61,8 @@ BT::NodeStatus RecoveryNode::tick() {
 
             case BT::NodeStatus::SUCCESS:
                 ControlNode::haltChild(1);
-                retry_count_++;
-                current_child_idx_ = 0;
+                m_retry_count++;
+                m_current_child_idx = 0;
                 break;
 
             case BT::NodeStatus::FAILURE:
@@ -81,8 +81,8 @@ BT::NodeStatus RecoveryNode::tick() {
 
 void RecoveryNode::halt() {
     ControlNode::halt();
-    retry_count_ = 0;
-    current_child_idx_ = 0;
+    m_retry_count = 0;
+    m_current_child_idx = 0;
 }
 
 } // namespace nav3d_behavior_tree

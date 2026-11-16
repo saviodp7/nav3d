@@ -9,35 +9,35 @@ namespace nav3d_behavior_tree {
 
 PathExpiringTimerCondition::PathExpiringTimerCondition(const std::string& condition_name,
                                                        const BT::NodeConfiguration& conf)
-    : BT::ConditionNode(condition_name, conf), period_(1.0), first_time_(true) {
-    node_ = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
+    : BT::ConditionNode(condition_name, conf), m_period(1.0), m_first_time(true) {
+    m_node = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
 }
 
 BT::NodeStatus PathExpiringTimerCondition::tick() {
-    if (first_time_) {
-        getInput("seconds", period_);
-        getInput("path", prev_path_);
-        first_time_ = false;
-        start_ = node_->now();
+    if (m_first_time) {
+        getInput("seconds", m_period);
+        getInput("path", m_prev_path);
+        m_first_time = false;
+        m_start = m_node->now();
         return BT::NodeStatus::FAILURE;
     }
 
     nav_msgs::msg::Path path;
     getInput("path", path);
 
-    if (prev_path_ != path) {
-        prev_path_ = path;
-        start_ = node_->now();
+    if (m_prev_path != path) {
+        m_prev_path = path;
+        m_start = m_node->now();
     }
 
-    auto elapsed = node_->now() - start_;
+    auto elapsed = m_node->now() - m_start;
     const double seconds = elapsed.seconds();
 
-    if (seconds < period_) {
+    if (seconds < m_period) {
         return BT::NodeStatus::FAILURE;
     }
 
-    start_ = node_->now();
+    m_start = m_node->now();
     return BT::NodeStatus::SUCCESS;
 }
 

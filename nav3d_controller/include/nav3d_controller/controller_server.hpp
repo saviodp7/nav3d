@@ -41,9 +41,9 @@ class ControllerServer : public nav3d_util::LifecycleNode {
     nav3d_util::CallbackReturn on_cleanup(const rclcpp_lifecycle::State& state) override;
     nav3d_util::CallbackReturn on_shutdown(const rclcpp_lifecycle::State& state) override;
 
-    std::unique_ptr<ActionServer> action_server_;
+    std::unique_ptr<ActionServer> m_action_server;
 
-    rclcpp::Publisher<nav3d_msgs::msg::TrajectoryPoint>::SharedPtr waypoint_pub_;
+    rclcpp::Publisher<nav3d_msgs::msg::TrajectoryPoint>::SharedPtr m_waypoint_pub;
 
     void computeControl();
 
@@ -52,35 +52,35 @@ class ControllerServer : public nav3d_util::LifecycleNode {
     void transformCommandToControlFrame(nav3d_msgs::msg::TrajectoryPoint& command);
     bool isGoalReached();
 
-    rclcpp::Subscription<nav3d_msgs::msg::SpeedLimit>::SharedPtr speed_limit_sub_;
+    rclcpp::Subscription<nav3d_msgs::msg::SpeedLimit>::SharedPtr m_speed_limit_sub;
     void speedLimitCallback(const nav3d_msgs::msg::SpeedLimit::SharedPtr msg);
 
-    std::shared_ptr<tf2_ros::Buffer> tf_buffer_;
-    std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
+    std::shared_ptr<tf2_ros::Buffer> m_tf_buffer;
+    std::shared_ptr<tf2_ros::TransformListener> m_tf_listener;
 
-    std::string global_frame_{"map"};
-    std::string control_frame_{"odom"};
-    std::string robot_base_frame_{"base_link"};
-    double transform_tolerance_{0.1};
+    std::string m_global_frame{"map"};
+    std::string m_control_frame{"odom"};
+    std::string m_robot_base_frame{"base_link"};
+    double m_transform_tolerance{0.1};
 
-    std::string waypoint_topic_{"uav/waypoint"};
-    double controller_frequency_{50.0};
+    std::string m_waypoint_topic{"uav/waypoint"};
+    double m_controller_frequency{50.0};
 
-    double xyz_goal_tolerance_{0.1};
-    double yaw_goal_tolerance_{0.1};
+    double m_xyz_goal_tolerance{0.1};
+    double m_yaw_goal_tolerance{0.1};
 
-    double speed_limit_{1.0};
-    double default_speed_limit_{0.3};
+    double m_speed_limit{1.0};
+    double m_default_speed_limit{0.3};
 
-    double slowdown_distance_{0.3};
-    double min_speed_{0.0};
+    double m_slowdown_distance{0.3};
+    double m_min_speed{0.0};
 
-    rclcpp::Time last_valid_cmd_time_;
+    rclcpp::Time m_last_valid_cmd_time;
 
-    std::vector<std::pair<rclcpp::Time, geometry_msgs::msg::PoseStamped>> current_path_;
-    size_t current_waypoint_index_{0};
+    std::vector<std::pair<rclcpp::Time, geometry_msgs::msg::PoseStamped>> m_current_path;
+    size_t m_current_waypoint_index{0};
 
-    double getSpeedLimit() const { return speed_limit_; }
+    double getSpeedLimit() const { return m_speed_limit; }
 };
 
 } // namespace nav3d_controller

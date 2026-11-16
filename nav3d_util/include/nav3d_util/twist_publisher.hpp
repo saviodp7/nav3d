@@ -16,63 +16,63 @@ namespace nav3d_util {
 class TwistPublisher {
   public:
     explicit TwistPublisher(nav3d_util::LifecycleNode::SharedPtr node, const std::string& topic, const rclcpp::QoS& qos)
-        : topic_(topic) {
+        : m_topic(topic) {
         using nav3d_util::declare_parameter_if_not_declared;
         declare_parameter_if_not_declared(node, "enable_stamped_cmd_vel", rclcpp::ParameterValue{true});
-        node->get_parameter("enable_stamped_cmd_vel", is_stamped_);
+        node->get_parameter("enable_stamped_cmd_vel", m_is_stamped);
 
-        if (is_stamped_) {
-            twist_stamped_pub_ = node->create_publisher<geometry_msgs::msg::TwistStamped>(topic_, qos);
+        if (m_is_stamped) {
+            m_twist_stamped_pub = node->create_publisher<geometry_msgs::msg::TwistStamped>(m_topic, qos);
         } else {
-            twist_pub_ = node->create_publisher<geometry_msgs::msg::Twist>(topic_, qos);
+            m_twist_pub = node->create_publisher<geometry_msgs::msg::Twist>(m_topic, qos);
         }
     }
 
     void on_activate() {
-        if (is_stamped_) {
-            twist_stamped_pub_->on_activate();
+        if (m_is_stamped) {
+            m_twist_stamped_pub->on_activate();
         } else {
-            twist_pub_->on_activate();
+            m_twist_pub->on_activate();
         }
     }
 
     void on_deactivate() {
-        if (is_stamped_) {
-            twist_stamped_pub_->on_deactivate();
+        if (m_is_stamped) {
+            m_twist_stamped_pub->on_deactivate();
         } else {
-            twist_pub_->on_deactivate();
+            m_twist_pub->on_deactivate();
         }
     }
 
     [[nodiscard]] bool is_activated() const {
-        if (is_stamped_) {
-            return twist_stamped_pub_->is_activated();
+        if (m_is_stamped) {
+            return m_twist_stamped_pub->is_activated();
         }
-        return twist_pub_->is_activated();
+        return m_twist_pub->is_activated();
     }
 
     void publish(std::unique_ptr<geometry_msgs::msg::TwistStamped> velocity) {
-        if (is_stamped_) {
-            twist_stamped_pub_->publish(std::move(velocity));
+        if (m_is_stamped) {
+            m_twist_stamped_pub->publish(std::move(velocity));
             return;
         }
 
         auto twist_msg = std::make_unique<geometry_msgs::msg::Twist>(velocity->twist);
-        twist_pub_->publish(std::move(twist_msg));
+        m_twist_pub->publish(std::move(twist_msg));
     }
 
     [[nodiscard]] size_t get_subscription_count() const {
-        if (is_stamped_) {
-            return twist_stamped_pub_->get_subscription_count();
+        if (m_is_stamped) {
+            return m_twist_stamped_pub->get_subscription_count();
         }
-        return twist_pub_->get_subscription_count();
+        return m_twist_pub->get_subscription_count();
     }
 
   protected:
-    std::string topic_;
-    bool is_stamped_{true};
-    rclcpp_lifecycle::LifecyclePublisher<geometry_msgs::msg::Twist>::SharedPtr twist_pub_;
-    rclcpp_lifecycle::LifecyclePublisher<geometry_msgs::msg::TwistStamped>::SharedPtr twist_stamped_pub_;
+    std::string m_topic;
+    bool m_is_stamped{true};
+    rclcpp_lifecycle::LifecyclePublisher<geometry_msgs::msg::Twist>::SharedPtr m_twist_pub;
+    rclcpp_lifecycle::LifecyclePublisher<geometry_msgs::msg::TwistStamped>::SharedPtr m_twist_stamped_pub;
 };
 
 } // namespace nav3d_util

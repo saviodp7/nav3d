@@ -12,11 +12,11 @@
 namespace nav3d_behavior_tree {
 
 TruncatePath::TruncatePath(const std::string& name, const BT::NodeConfiguration& conf)
-    : BT::ActionNodeBase(name, conf), distance_(1.0) {}
+    : BT::ActionNodeBase(name, conf), m_distance(1.0) {}
 
 BT::NodeStatus TruncatePath::tick() {
     setStatus(BT::NodeStatus::RUNNING);
-    getInput("distance", distance_);
+    getInput("distance", m_distance);
 
     nav_msgs::msg::Path input_path;
     getInput("input_path", input_path);
@@ -30,7 +30,7 @@ BT::NodeStatus TruncatePath::tick() {
 
     double distance_to_goal = nav3d_util::geometry_utils::euclidean_distance(input_path.poses.back(), final_pose);
 
-    while (distance_to_goal < distance_ && input_path.poses.size() > 2) {
+    while (distance_to_goal < m_distance && input_path.poses.size() > 2) {
         input_path.poses.pop_back();
         distance_to_goal = nav3d_util::geometry_utils::euclidean_distance(input_path.poses.back(), final_pose);
     }

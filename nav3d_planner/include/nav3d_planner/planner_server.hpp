@@ -57,26 +57,26 @@ class PlannerServer : public nav3d_util::LifecycleNode {
                      std::shared_ptr<nav3d_msgs::srv::IsPathValid::Response> response);
 
   private:
-    pluginlib::ClassLoader<nav3d_core::GlobalPlanner> planner_loader_;
-    std::vector<std::string> planner_ids_;
-    std::unordered_map<std::string, nav3d_core::GlobalPlanner::Ptr> planners_;
+    pluginlib::ClassLoader<nav3d_core::GlobalPlanner> m_planner_loader;
+    std::vector<std::string> m_planner_ids;
+    std::unordered_map<std::string, nav3d_core::GlobalPlanner::Ptr> m_planners;
 
-    std::unique_ptr<ActionServerToPose> action_server_pose_;
+    std::unique_ptr<ActionServerToPose> m_action_server_pose;
 
-    std::shared_ptr<tf2_ros::Buffer> tf_;
-    std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
+    std::shared_ptr<tf2_ros::Buffer> m_tf;
+    std::shared_ptr<tf2_ros::TransformListener> m_tf_listener;
 
-    rclcpp_lifecycle::LifecyclePublisher<nav_msgs::msg::Path>::SharedPtr plan_publisher_;
+    rclcpp_lifecycle::LifecyclePublisher<nav_msgs::msg::Path>::SharedPtr m_plan_publisher;
 
-    rclcpp::Service<nav3d_msgs::srv::IsPathValid>::SharedPtr is_path_valid_srv_;
+    rclcpp::Service<nav3d_msgs::srv::IsPathValid>::SharedPtr m_is_path_valid_srv;
 
-    std::string global_frame_{"map"};
-    std::string robot_base_frame_{"base_link"};
-    double transform_tolerance_{0.1};
+    std::string m_global_frame{"map"};
+    std::string m_robot_base_frame{"base_link"};
+    double m_transform_tolerance{0.1};
 
-    double expected_planner_frequency_{1.0};
-    std::string path_validity_planner_id_{};
-    double action_server_result_timeout_{10.0};
+    double m_expected_planner_frequency{1.0};
+    std::string m_path_validity_planner_id{};
+    double m_action_server_result_timeout{10.0};
 
     nav3d_core::GlobalPlanner::Ptr getPlannerOrThrow(const std::string& planner_id);
 };

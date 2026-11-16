@@ -26,17 +26,17 @@ class SimpleProgressChecker : public nav3d_core::ProgressChecker {
 
     static double pose_distance(const geometry_msgs::msg::Pose2D& a, const geometry_msgs::msg::Pose2D& b);
 
-    rclcpp::Clock::SharedPtr clock_;
+    rclcpp::Clock::SharedPtr m_clock;
 
-    double radius_{0.5};
-    rclcpp::Duration time_allowance_{0, 0};
+    double m_radius{0.5};
+    rclcpp::Duration m_time_allowance{0, 0};
 
-    geometry_msgs::msg::Pose2D baseline_pose_;
-    rclcpp::Time baseline_time_;
-    bool baseline_pose_set_{false};
+    geometry_msgs::msg::Pose2D m_baseline_pose;
+    rclcpp::Time m_baseline_time;
+    bool m_baseline_pose_set{false};
 
-    rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr dyn_params_handler_;
-    std::string plugin_name_;
+    rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr m_dyn_params_handler;
+    std::string m_plugin_name;
 
     rcl_interfaces::msg::SetParametersResult dynamicParametersCallback(std::vector<rclcpp::Parameter> parameters);
 };

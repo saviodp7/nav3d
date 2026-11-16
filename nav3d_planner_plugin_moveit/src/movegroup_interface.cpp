@@ -13,116 +13,117 @@
 namespace nav3d_planner_plugin_moveit {
 
 MoveGroupInterface::MoveGroupInterface(rclcpp_lifecycle::LifecycleNode::SharedPtr parent, std::string planning_group)
-    : parent_(std::move(parent)), planning_group_(std::move(planning_group)) {
-    if (!parent_) {
+    : m_parent(std::move(parent)), m_planning_group(std::move(planning_group)) {
+    if (!m_parent) {
         throw std::runtime_error("MoveGroupInterface: parent node is null");
     }
 
     rclcpp::NodeOptions opts;
-    opts.context(parent_->get_node_base_interface()->get_context());
+    opts.context(m_parent->get_node_base_interface()->get_context());
 
-    node_ =
-        std::make_shared<rclcpp::Node>(parent_->get_name() + std::string("_moveit"), parent_->get_namespace(), opts);
+    m_node =
+        std::make_shared<rclcpp::Node>(m_parent->get_name() + std::string("_moveit"), m_parent->get_namespace(), opts);
 
-    logger_ = node_->get_logger();
+    m_logger = m_node->get_logger();
 
-    if (parent_->has_parameter("use_sim_time")) {
-        const bool use_sim = parent_->get_parameter("use_sim_time").as_bool();
-        if (!node_->has_parameter("use_sim_time")) {
-            node_->declare_parameter("use_sim_time", use_sim);
+    if (m_parent->has_parameter("use_sim_time")) {
+        const bool use_sim = m_parent->get_parameter("use_sim_time").as_bool();
+        if (!m_node->has_parameter("use_sim_time")) {
+            m_node->declare_parameter("use_sim_time", use_sim);
         } else {
-            node_->set_parameter(rclcpp::Parameter("use_sim_time", use_sim));
+            m_node->set_parameter(rclcpp::Parameter("use_sim_time", use_sim));
         }
     }
 
     startExecutor();
 
-    move_group_ = std::make_unique<moveit::planning_interface::MoveGroupInterface>(node_, planning_group_);
-    move_group_->startStateMonitor();
-    move_group_->setPlanningTime(planning_time_);
-    move_group_->setNumPlanningAttempts(planning_attempts_);
+    m_move_group = std::make_unique<moveit::planning_interface::MoveGroupInterface>(m_node, m_planning_group);
+    m_move_group->startStateMonitor();
+    m_move_group->setPlanningTime(m_planning_time);
+    m_move_group->setNumPlanningAttempts(m_planning_attempts);
 }
 
 MoveGroupInterface::~MoveGroupInterface() {
-    move_group_.reset();
+    m_move_group.reset();
     stopExecutor();
-    node_.reset();
-    parent_.reset();
+    m_node.reset();
+    m_parent.reset();
 }
 
 void MoveGroupInterface::startExecutor() {
-    executor_ = std::make_unique<rclcpp::executors::SingleThreadedExecutor>();
-    executor_->add_node(node_);
-    spin_thread_ = std::thread([this]() { executor_->spin(); });
+    m_executor = std::make_unique<rclcpp::executors::SingleThreadedExecutor>();
+    m_executor->add_node(m_node);
+    m_spin_thread = std::thread([this]() { m_executor->spin(); });
 }
 
 void MoveGroupInterface::stopExecutor() {
-    if (executor_) {
-        executor_->cancel();
+    if (m_executor) {
+        m_executor->cancel();
     }
-    if (spin_thread_.joinable()) {
-        spin_thread_.join();
+    if (m_spin_thread.joinable()) {
+        m_spin_thread.join();
     }
-    if (executor_ && node_) {
-        executor_->remove_node(node_);
+    if (m_executor && m_node) {
+        m_executor->remove_node(m_node);
     }
-    executor_.reset();
+    m_executor.reset();
 }
 
 void MoveGroupInterface::setWorkspaceConstraints(double min_x, double min_y, double min_z, double max_x, double max_y,
                                                  double max_z) {
-    move_group_->setWorkspace(min_x, min_y, min_z, max_x, max_y, max_z);
+    m_move_group->setWorkspace(min_x, min_y, min_z, max_x, max_y, max_z);
 }
 
 void MoveGroupInterface::setPlanningParameters(double planning_time, int attempts) {
-    planning_time_ = planning_time;
-    planning_attempts_ = attempts;
-    move_group_->setPlanningTime(planning_time_);
-    move_group_->setNumPlanningAttempts(planning_attempts_);
+    m_planning_time = planning_time;
+    m_planning_attempts = attempts;
+    m_move_group->setPlanningTime(m_planning_time);
+    m_move_group->setNumPlanningAttempts(m_planning_attempts);
 }
 
 void MoveGroupInterface::setPlannerIds(std::string pipeline_id, std::string planner_id) {
-    pipeline_id_ = std::move(pipeline_id);
-    planner_id_ = std::move(planner_id);
+    m_pipeline_id = std::move(pipeline_id);
+    m_planner_id = std::move(planner_id);
 
-    if (!planner_id_.empty()) {
-        move_group_->setPlannerId(planner_id_);
+    if (!m_planner_id.empty()) {
+        m_move_group->setPlannerId(m_planner_id);
     }
 }
 
 void MoveGroupInterface::setYawMode(YawMode mode, double fixed_yaw) {
-    yaw_mode_ = mode;
-    fixed_yaw_ = fixed_yaw;
+    m_yaw_mode = mode;
+    m_fixed_yaw = fixed_yaw;
 }
 
 void MoveGroupInterface::setStateValidityServiceName(std::string service_name) {
-    state_validity_service_name_ = std::move(service_name);
-    state_validity_client_.reset();
+    m_state_validity_service_name = std::move(service_name);
+    m_state_validity_client.reset();
 
-    if (!state_validity_service_name_.empty()) {
-        state_validity_client_ = node_->create_client<moveit_msgs::srv::GetStateValidity>(state_validity_service_name_);
+    if (!m_state_validity_service_name.empty()) {
+        m_state_validity_client =
+            m_node->create_client<moveit_msgs::srv::GetStateValidity>(m_state_validity_service_name);
     }
 }
 
 bool MoveGroupInterface::isPoseValid(const geometry_msgs::msg::PoseStamped& pose, std::chrono::milliseconds timeout) {
-    if (!state_validity_client_) {
-        setStateValidityServiceName(state_validity_service_name_);
+    if (!m_state_validity_client) {
+        setStateValidityServiceName(m_state_validity_service_name);
     }
 
-    if (!state_validity_client_) {
+    if (!m_state_validity_client) {
         return true;
     }
 
-    if (!state_validity_client_->wait_for_service(timeout)) {
+    if (!m_state_validity_client->wait_for_service(timeout)) {
         return true;
     }
 
     auto request = std::make_shared<moveit_msgs::srv::GetStateValidity::Request>();
-    request->group_name = planning_group_;
+    request->group_name = m_planning_group;
     request->robot_state.is_diff = true;
 
     sensor_msgs::msg::JointState js;
-    js.header.stamp = node_->now();
+    js.header.stamp = m_node->now();
     js.name = {
         "virtual_joint/trans_x", "virtual_joint/trans_y", "virtual_joint/trans_z", "virtual_joint/rot_x",
         "virtual_joint/rot_y",   "virtual_joint/rot_z",   "virtual_joint/rot_w",
@@ -134,7 +135,7 @@ bool MoveGroupInterface::isPoseValid(const geometry_msgs::msg::PoseStamped& pose
 
     request->robot_state.joint_state = std::move(js);
 
-    auto future = state_validity_client_->async_send_request(request);
+    auto future = m_state_validity_client->async_send_request(request);
 
     if (future.wait_for(timeout) != std::future_status::ready) {
         return true;
@@ -164,10 +165,10 @@ std::vector<geometry_msgs::msg::PoseStamped> MoveGroupInterface::plan(const geom
     goal_joints[p + "rot_z"] = goal.pose.orientation.z;
     goal_joints[p + "rot_w"] = goal.pose.orientation.w;
 
-    move_group_->setJointValueTarget(goal_joints);
+    m_move_group->setJointValueTarget(goal_joints);
 
     moveit::planning_interface::MoveGroupInterface::Plan plan;
-    const auto result = move_group_->plan(plan);
+    const auto result = m_move_group->plan(plan);
 
     if (cancel_checker && cancel_checker()) {
         return {};
@@ -186,9 +187,9 @@ std::vector<geometry_msgs::msg::PoseStamped> MoveGroupInterface::plan(const geom
     std::vector<geometry_msgs::msg::PoseStamped> poses;
     poses.reserve(points.size());
 
-    const auto frame_id = goal.header.frame_id.empty() ? move_group_->getPlanningFrame() : goal.header.frame_id;
+    const auto frame_id = goal.header.frame_id.empty() ? m_move_group->getPlanningFrame() : goal.header.frame_id;
 
-    const auto stamp = node_->now();
+    const auto stamp = m_node->now();
 
     for (const auto& pt : points) {
         if (cancel_checker && cancel_checker()) {
@@ -222,12 +223,12 @@ std::vector<geometry_msgs::msg::PoseStamped> MoveGroupInterface::plan(const geom
 }
 
 void MoveGroupInterface::applyYaw(std::vector<geometry_msgs::msg::PoseStamped>& poses) const {
-    if (poses.empty() || yaw_mode_ == YawMode::Keep) {
+    if (poses.empty() || m_yaw_mode == YawMode::Keep) {
         return;
     }
 
-    if (yaw_mode_ == YawMode::Fixed) {
-        const auto q = quaternionFromYaw(fixed_yaw_);
+    if (m_yaw_mode == YawMode::Fixed) {
+        const auto q = quaternionFromYaw(m_fixed_yaw);
         for (auto& p : poses) {
             p.pose.orientation = q;
         }

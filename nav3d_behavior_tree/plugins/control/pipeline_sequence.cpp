@@ -18,7 +18,7 @@ BT::NodeStatus PipelineSequence::tick() {
         switch (status) {
         case BT::NodeStatus::FAILURE:
             ControlNode::haltChildren();
-            last_child_ticked_ = 0;
+            m_last_child_ticked = 0;
             return status;
         case BT::NodeStatus::SKIPPED:
             skipped_count++;
@@ -26,8 +26,8 @@ BT::NodeStatus PipelineSequence::tick() {
         case BT::NodeStatus::SUCCESS:
             break;
         case BT::NodeStatus::RUNNING:
-            if (i >= last_child_ticked_) {
-                last_child_ticked_ = i;
+            if (i >= m_last_child_ticked) {
+                m_last_child_ticked = i;
                 return status;
             }
             break;
@@ -40,7 +40,7 @@ BT::NodeStatus PipelineSequence::tick() {
     }
 
     ControlNode::haltChildren();
-    last_child_ticked_ = 0;
+    m_last_child_ticked = 0;
     if (skipped_count == children_nodes_.size()) {
         return BT::NodeStatus::SKIPPED;
     }
@@ -49,7 +49,7 @@ BT::NodeStatus PipelineSequence::tick() {
 
 void PipelineSequence::halt() {
     BT::ControlNode::halt();
-    last_child_ticked_ = 0;
+    m_last_child_ticked = 0;
 }
 
 } // namespace nav3d_behavior_tree

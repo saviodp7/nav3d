@@ -41,26 +41,26 @@ class MoveGroupInterface {
                                                       const std::function<bool()>& cancel_checker);
 
   private:
-    rclcpp_lifecycle::LifecycleNode::SharedPtr parent_;
-    rclcpp::Node::SharedPtr node_;
-    rclcpp::Logger logger_{rclcpp::get_logger("nav3d_planner_plugin_moveit.movegroup_interface")};
+    rclcpp_lifecycle::LifecycleNode::SharedPtr m_parent;
+    rclcpp::Node::SharedPtr m_node;
+    rclcpp::Logger m_logger{rclcpp::get_logger("nav3d_planner_plugin_moveit.movegroup_interface")};
 
-    std::unique_ptr<rclcpp::executors::SingleThreadedExecutor> executor_;
-    std::thread spin_thread_;
+    std::unique_ptr<rclcpp::executors::SingleThreadedExecutor> m_executor;
+    std::thread m_spin_thread;
 
-    std::unique_ptr<moveit::planning_interface::MoveGroupInterface> move_group_;
-    std::string planning_group_;
+    std::unique_ptr<moveit::planning_interface::MoveGroupInterface> m_move_group;
+    std::string m_planning_group;
 
-    double planning_time_{10.0};
-    int planning_attempts_{3};
+    double m_planning_time{10.0};
+    int m_planning_attempts{3};
 
-    std::string pipeline_id_{};
-    std::string planner_id_{};
+    std::string m_pipeline_id{};
+    std::string m_planner_id{};
 
-    YawMode yaw_mode_{YawMode::Directional};
-    std::string state_validity_service_name_{"check_state_validity"};
-    rclcpp::Client<moveit_msgs::srv::GetStateValidity>::SharedPtr state_validity_client_;
-    double fixed_yaw_{0.0};
+    YawMode m_yaw_mode{YawMode::Directional};
+    std::string m_state_validity_service_name{"check_state_validity"};
+    rclcpp::Client<moveit_msgs::srv::GetStateValidity>::SharedPtr m_state_validity_client;
+    double m_fixed_yaw{0.0};
 
     void startExecutor();
     void stopExecutor();

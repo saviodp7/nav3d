@@ -7,8 +7,8 @@ namespace nav3d_behavior_tree {
 WouldASmootherRecoveryHelp::WouldASmootherRecoveryHelp(const std::string& condition_name,
                                                        const BT::NodeConfiguration& conf)
     : AreErrorCodesPresent(condition_name, conf) {
-    error_codes_to_check_ = {ActionResult::UNKNOWN, ActionResult::TIMEOUT, ActionResult::FAILED_TO_SMOOTH_PATH,
-                             ActionResult::SMOOTHED_PATH_IN_COLLISION};
+    m_error_codes_to_check = {ActionResult::UNKNOWN, ActionResult::TIMEOUT, ActionResult::FAILED_TO_SMOOTH_PATH,
+                              ActionResult::SMOOTHED_PATH_IN_COLLISION};
 }
 
 } // namespace nav3d_behavior_tree

@@ -11,39 +11,39 @@ namespace nav3d_behavior_tree {
 class LoopRate {
   public:
     LoopRate(const rclcpp::Duration& period, BT::Tree* tree)
-        : clock_(std::make_shared<rclcpp::Clock>(RCL_STEADY_TIME)), period_(period), last_interval_(clock_->now()),
-          tree_(tree) {}
+        : m_clock(std::make_shared<rclcpp::Clock>(RCL_STEADY_TIME)), m_period(period), m_last_interval(m_clock->now()),
+          m_tree(tree) {}
 
     bool sleep() {
-        auto now = clock_->now();
-        auto next_interval = last_interval_ + period_;
+        auto now = m_clock->now();
+        auto next_interval = m_last_interval + m_period;
 
-        if (now < last_interval_) {
-            next_interval = now + period_;
+        if (now < m_last_interval) {
+            next_interval = now + m_period;
         }
 
-        last_interval_ += period_;
+        m_last_interval += m_period;
 
         if (next_interval <= now) {
-            if (now > next_interval + period_) {
-                last_interval_ = now + period_;
+            if (now > next_interval + m_period) {
+                m_last_interval = now + m_period;
             }
             return false;
         }
 
         auto time_to_sleep = next_interval - now;
         std::chrono::nanoseconds time_to_sleep_ns(time_to_sleep.nanoseconds());
-        tree_->sleep(time_to_sleep_ns);
+        m_tree->sleep(time_to_sleep_ns);
         return true;
     }
 
-    std::chrono::nanoseconds period() const { return std::chrono::nanoseconds(period_.nanoseconds()); }
+    std::chrono::nanoseconds period() const { return std::chrono::nanoseconds(m_period.nanoseconds()); }
 
   private:
-    rclcpp::Clock::SharedPtr clock_;
-    rclcpp::Duration period_;
-    rclcpp::Time last_interval_;
-    BT::Tree* tree_;
+    rclcpp::Clock::SharedPtr m_clock;
+    rclcpp::Duration m_period;
+    rclcpp::Time m_last_interval;
+    BT::Tree* m_tree;
 };
 
 } // namespace nav3d_behavior_tree

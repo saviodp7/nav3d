@@ -43,12 +43,12 @@ class NavigateThroughPosesNavigator
 
     bool initializeGoalPoses(ActionT::Goal::ConstSharedPtr goal);
 
-    rclcpp::Time start_time_;
-    std::string goals_blackboard_id_;
-    std::string path_blackboard_id_;
-    std::string waypoint_statuses_blackboard_id_;
+    rclcpp::Time m_start_time;
+    std::string m_goals_blackboard_id;
+    std::string m_path_blackboard_id;
+    std::string m_waypoint_statuses_blackboard_id;
 
-    std::shared_ptr<nav3d_util::OdomSmoother> odom_smoother_;
+    std::shared_ptr<nav3d_util::OdomSmoother> m_odom_smoother;
 };
 
 } // namespace nav3d_bt_navigator

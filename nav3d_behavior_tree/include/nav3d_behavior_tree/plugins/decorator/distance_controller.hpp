@@ -23,17 +23,17 @@ class DistanceController : public BT::DecoratorNode {
   private:
     BT::NodeStatus tick() override;
 
-    rclcpp::Node::SharedPtr node_;
+    rclcpp::Node::SharedPtr m_node;
 
-    std::shared_ptr<tf2_ros::Buffer> tf_;
-    double transform_tolerance_;
+    std::shared_ptr<tf2_ros::Buffer> m_tf;
+    double m_transform_tolerance;
 
-    geometry_msgs::msg::PoseStamped start_pose_;
-    double distance_;
-    std::string global_frame_;
-    std::string robot_base_frame_;
+    geometry_msgs::msg::PoseStamped m_start_pose;
+    double m_distance;
+    std::string m_global_frame;
+    std::string m_robot_base_frame;
 
-    bool first_time_;
+    bool m_first_time;
 };
 
 } // namespace nav3d_behavior_tree

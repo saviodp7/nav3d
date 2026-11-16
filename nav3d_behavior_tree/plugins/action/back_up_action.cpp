@@ -19,12 +19,12 @@ void BackUpAction::initialize() {
     bool disable_collision_checks;
     getInput("disable_collision_checks", disable_collision_checks);
 
-    goal_.target.x = dist;
-    goal_.target.y = 0.0;
-    goal_.target.z = 0.0;
-    goal_.speed = speed;
-    goal_.time_allowance = rclcpp::Duration::from_seconds(time_allowance);
-    goal_.disable_collision_checks = disable_collision_checks;
+    m_goal.target.x = dist;
+    m_goal.target.y = 0.0;
+    m_goal.target.z = 0.0;
+    m_goal.speed = speed;
+    m_goal.time_allowance = rclcpp::Duration::from_seconds(time_allowance);
+    m_goal.disable_collision_checks = disable_collision_checks;
 }
 
 void BackUpAction::on_tick() {
@@ -42,8 +42,8 @@ BT::NodeStatus BackUpAction::on_success() {
 }
 
 BT::NodeStatus BackUpAction::on_aborted() {
-    setOutput("error_code_id", result_.result->error_code);
-    setOutput("error_msg", result_.result->error_msg);
+    setOutput("error_code_id", m_result.result->error_code);
+    setOutput("error_msg", m_result.result->error_msg);
     return BT::NodeStatus::FAILURE;
 }
 

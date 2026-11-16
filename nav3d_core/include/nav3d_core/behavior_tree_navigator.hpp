@@ -26,39 +26,39 @@ struct FeedbackUtils {
 
 class NavigatorMuxer {
   public:
-    NavigatorMuxer() : current_navigator_(std::string("")) {}
+    NavigatorMuxer() : m_current_navigator(std::string("")) {}
 
     bool isNavigating() {
-        std::scoped_lock l(mutex_);
-        return !current_navigator_.empty();
+        std::scoped_lock l(m_mutex);
+        return !m_current_navigator.empty();
     }
 
     void startNavigating(const std::string& navigator_name) {
-        std::scoped_lock l(mutex_);
-        if (!current_navigator_.empty()) {
+        std::scoped_lock l(m_mutex);
+        if (!m_current_navigator.empty()) {
             RCLCPP_ERROR(rclcpp::get_logger("NavigatorMutex"),
                          "Major error! Navigation requested while another navigation"
                          " task is in progress! This likely occurred from an incorrect"
                          "implementation of a navigator plugin.");
         }
-        current_navigator_ = navigator_name;
+        m_current_navigator = navigator_name;
     }
 
     void stopNavigating(const std::string& navigator_name) {
-        std::scoped_lock l(mutex_);
-        if (current_navigator_ != navigator_name) {
+        std::scoped_lock l(m_mutex);
+        if (m_current_navigator != navigator_name) {
             RCLCPP_ERROR(rclcpp::get_logger("NavigatorMutex"),
                          "Major error! Navigation stopped while another navigation"
                          " task is in progress! This likely occurred from an incorrect"
                          "implementation of a navigator plugin.");
         } else {
-            current_navigator_ = std::string("");
+            m_current_navigator = std::string("");
         }
     }
 
   protected:
-    std::string current_navigator_;
-    std::mutex mutex_;
+    std::string m_current_navigator;
+    std::mutex m_mutex;
 };
 
 class NavigatorBase {
@@ -80,7 +80,7 @@ template <class ActionT> class BehaviorTreeNavigator : public NavigatorBase {
   public:
     using Ptr = std::shared_ptr<nav3d_core::BehaviorTreeNavigator<ActionT>>;
 
-    BehaviorTreeNavigator() : NavigatorBase() { plugin_muxer_ = nullptr; }
+    BehaviorTreeNavigator() : NavigatorBase() { m_plugin_muxer = nullptr; }
 
     virtual ~BehaviorTreeNavigator() = default;
 
@@ -89,14 +89,14 @@ template <class ActionT> class BehaviorTreeNavigator : public NavigatorBase {
                       nav3d_core::NavigatorMuxer* plugin_muxer,
                       std::shared_ptr<nav3d_util::OdomSmoother> odom_smoother) final {
         auto node = parent_node.lock();
-        logger_ = node->get_logger();
-        clock_ = node->get_clock();
-        feedback_utils_ = feedback_utils;
-        plugin_muxer_ = plugin_muxer;
+        m_logger = node->get_logger();
+        m_clock = node->get_clock();
+        m_feedback_utils = feedback_utils;
+        m_plugin_muxer = plugin_muxer;
 
         std::string default_bt_xml_filename = getDefaultBTFilepath(parent_node);
 
-        bt_action_server_ = std::make_unique<nav3d_behavior_tree::BtActionServer<ActionT>>(
+        m_bt_action_server = std::make_unique<nav3d_behavior_tree::BtActionServer<ActionT>>(
             node, getName(), plugin_lib_names, default_bt_xml_filename,
             std::bind(&BehaviorTreeNavigator::onGoalReceived, this, std::placeholders::_1),
             std::bind(&BehaviorTreeNavigator::onLoop, this),
@@ -104,11 +104,11 @@ template <class ActionT> class BehaviorTreeNavigator : public NavigatorBase {
             std::bind(&BehaviorTreeNavigator::onCompletion, this, std::placeholders::_1, std::placeholders::_2));
 
         bool ok = true;
-        if (!bt_action_server_->on_configure()) {
+        if (!m_bt_action_server->on_configure()) {
             ok = false;
         }
 
-        BT::Blackboard::Ptr blackboard = bt_action_server_->getBlackboard();
+        BT::Blackboard::Ptr blackboard = m_bt_action_server->getBlackboard();
         blackboard->set("tf_buffer", feedback_utils.tf);
         blackboard->set("initial_pose_received", false);
         blackboard->set("number_recoveries", 0);
@@ -119,7 +119,7 @@ template <class ActionT> class BehaviorTreeNavigator : public NavigatorBase {
 
     bool on_activate() final {
         bool ok = true;
-        if (!bt_action_server_->on_activate()) {
+        if (!m_bt_action_server->on_activate()) {
             ok = false;
         }
         return activate() && ok;
@@ -127,7 +127,7 @@ template <class ActionT> class BehaviorTreeNavigator : public NavigatorBase {
 
     bool on_deactivate() final {
         bool ok = true;
-        if (!bt_action_server_->on_deactivate()) {
+        if (!m_bt_action_server->on_deactivate()) {
             ok = false;
         }
         return deactivate() && ok;
@@ -135,11 +135,11 @@ template <class ActionT> class BehaviorTreeNavigator : public NavigatorBase {
 
     bool on_cleanup() final {
         bool ok = true;
-        if (!bt_action_server_->on_cleanup()) {
+        if (!m_bt_action_server->on_cleanup()) {
             ok = false;
         }
 
-        bt_action_server_.reset();
+        m_bt_action_server.reset();
 
         return cleanup() && ok;
     }
@@ -149,8 +149,8 @@ template <class ActionT> class BehaviorTreeNavigator : public NavigatorBase {
 
   protected:
     bool onGoalReceived(typename ActionT::Goal::ConstSharedPtr goal) {
-        if (plugin_muxer_->isNavigating()) {
-            RCLCPP_ERROR(logger_,
+        if (m_plugin_muxer->isNavigating()) {
+            RCLCPP_ERROR(m_logger,
                          "Requested navigation from %s while another navigator is processing,"
                          " rejecting request.",
                          getName().c_str());
@@ -160,14 +160,14 @@ template <class ActionT> class BehaviorTreeNavigator : public NavigatorBase {
         bool goal_accepted = goalReceived(goal);
 
         if (goal_accepted) {
-            plugin_muxer_->startNavigating(getName());
+            m_plugin_muxer->startNavigating(getName());
         }
 
         return goal_accepted;
     }
 
     void onCompletion(typename ActionT::Result::SharedPtr result, const nav3d_behavior_tree::BtStatus final_bt_status) {
-        plugin_muxer_->stopNavigating(getName());
+        m_plugin_muxer->stopNavigating(getName());
         goalCompleted(result, final_bt_status);
     }
 
@@ -186,11 +186,11 @@ template <class ActionT> class BehaviorTreeNavigator : public NavigatorBase {
     virtual bool activate() { return true; }
     virtual bool deactivate() { return true; }
 
-    std::unique_ptr<nav3d_behavior_tree::BtActionServer<ActionT>> bt_action_server_;
-    rclcpp::Logger logger_{rclcpp::get_logger("Navigator")};
-    rclcpp::Clock::SharedPtr clock_;
-    FeedbackUtils feedback_utils_;
-    NavigatorMuxer* plugin_muxer_;
+    std::unique_ptr<nav3d_behavior_tree::BtActionServer<ActionT>> m_bt_action_server;
+    rclcpp::Logger m_logger{rclcpp::get_logger("Navigator")};
+    rclcpp::Clock::SharedPtr m_clock;
+    FeedbackUtils m_feedback_utils;
+    NavigatorMuxer* m_plugin_muxer;
 };
 
 } // namespace nav3d_core

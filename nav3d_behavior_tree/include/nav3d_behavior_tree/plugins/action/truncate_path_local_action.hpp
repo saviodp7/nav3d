@@ -42,10 +42,10 @@ class TruncatePathLocal : public BT::ActionNodeBase {
     void halt() override {}
 
   private:
-    std::shared_ptr<tf2_ros::Buffer> tf_buffer_;
+    std::shared_ptr<tf2_ros::Buffer> m_tf_buffer;
 
-    nav_msgs::msg::Path path_;
-    std::vector<geometry_msgs::msg::PoseStamped>::iterator closest_pose_detection_begin_;
+    nav_msgs::msg::Path m_path;
+    std::vector<geometry_msgs::msg::PoseStamped>::iterator m_closest_pose_detection_begin;
 
     bool getRobotPose(std::string path_frame_id, geometry_msgs::msg::PoseStamped& pose);
 

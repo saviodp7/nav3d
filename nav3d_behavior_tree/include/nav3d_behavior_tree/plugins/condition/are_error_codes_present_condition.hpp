@@ -17,16 +17,16 @@ class AreErrorCodesPresent : public BT::ConditionNode {
         std::vector<int> error_codes_to_check_vector;
         getInput("error_codes_to_check", error_codes_to_check_vector);
 
-        error_codes_to_check_ =
+        m_error_codes_to_check =
             std::set<uint16_t>(error_codes_to_check_vector.begin(), error_codes_to_check_vector.end());
     }
 
     AreErrorCodesPresent() = delete;
 
     BT::NodeStatus tick() override {
-        getInput<uint16_t>("error_code", error_code_);
+        getInput<uint16_t>("error_code", m_error_code);
 
-        if (error_codes_to_check_.find(error_code_) != error_codes_to_check_.end()) {
+        if (m_error_codes_to_check.find(m_error_code) != m_error_codes_to_check.end()) {
             return BT::NodeStatus::SUCCESS;
         }
 
@@ -39,8 +39,8 @@ class AreErrorCodesPresent : public BT::ConditionNode {
     }
 
   protected:
-    uint16_t error_code_;
-    std::set<uint16_t> error_codes_to_check_;
+    uint16_t m_error_code;
+    std::set<uint16_t> m_error_codes_to_check;
 };
 
 } // namespace nav3d_behavior_tree

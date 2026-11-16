@@ -10,28 +10,28 @@ SmoothPathAction::SmoothPathAction(const std::string& xml_tag_name, const std::s
     : BtActionNode<nav3d_msgs::action::SmoothPath>(xml_tag_name, action_name, conf) {}
 
 void SmoothPathAction::on_tick() {
-    getInput("unsmoothed_path", goal_.path);
-    getInput("smoother_id", goal_.smoother_id);
+    getInput("unsmoothed_path", m_goal.path);
+    getInput("smoother_id", m_goal.smoother_id);
 
     double max_smoothing_duration = 0.0;
     getInput("max_smoothing_duration", max_smoothing_duration);
-    goal_.max_smoothing_duration = rclcpp::Duration::from_seconds(max_smoothing_duration);
+    m_goal.max_smoothing_duration = rclcpp::Duration::from_seconds(max_smoothing_duration);
 
-    getInput("check_for_collisions", goal_.check_for_collisions);
+    getInput("check_for_collisions", m_goal.check_for_collisions);
 }
 
 BT::NodeStatus SmoothPathAction::on_success() {
-    setOutput("smoothed_path", result_.result->path);
-    setOutput("smoothing_duration", rclcpp::Duration(result_.result->smoothing_duration).seconds());
-    setOutput("was_completed", result_.result->was_completed);
+    setOutput("smoothed_path", m_result.result->path);
+    setOutput("smoothing_duration", rclcpp::Duration(m_result.result->smoothing_duration).seconds());
+    setOutput("was_completed", m_result.result->was_completed);
     setOutput("error_code_id", ActionResult::NONE);
     setOutput("error_msg", "");
     return BT::NodeStatus::SUCCESS;
 }
 
 BT::NodeStatus SmoothPathAction::on_aborted() {
-    setOutput("error_code_id", result_.result->error_code);
-    setOutput("error_msg", result_.result->error_msg);
+    setOutput("error_code_id", m_result.result->error_code);
+    setOutput("error_msg", m_result.result->error_msg);
     return BT::NodeStatus::FAILURE;
 }
 

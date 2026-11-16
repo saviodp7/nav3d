@@ -9,34 +9,34 @@
 namespace nav3d_behavior_tree {
 
 SpeedController::SpeedController(const std::string& name, const BT::NodeConfiguration& conf)
-    : BT::DecoratorNode(name, conf), first_tick_(false), period_(1.0), min_rate_(0.1), max_rate_(1.0), min_speed_(0.0),
-      max_speed_(0.5) {
-    node_ = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
+    : BT::DecoratorNode(name, conf), m_first_tick(false), m_period(1.0), m_min_rate(0.1), m_max_rate(1.0),
+      m_min_speed(0.0), m_max_speed(0.5) {
+    m_node = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
 
-    getInput("min_rate", min_rate_);
-    getInput("max_rate", max_rate_);
-    getInput("min_speed", min_speed_);
-    getInput("max_speed", max_speed_);
+    getInput("min_rate", m_min_rate);
+    getInput("max_rate", m_max_rate);
+    getInput("min_speed", m_min_speed);
+    getInput("max_speed", m_max_speed);
 
-    if (min_rate_ <= 0.0 || max_rate_ <= 0.0) {
+    if (m_min_rate <= 0.0 || m_max_rate <= 0.0) {
         std::string err_msg = "SpeedController node cannot have rate <= 0.0";
-        RCLCPP_FATAL(node_->get_logger(), "%s", err_msg.c_str());
+        RCLCPP_FATAL(m_node->get_logger(), "%s", err_msg.c_str());
         throw BT::BehaviorTreeException(err_msg);
     }
 
-    d_rate_ = max_rate_ - min_rate_;
-    d_speed_ = max_speed_ - min_speed_;
+    m_d_rate = m_max_rate - m_min_rate;
+    m_d_speed = m_max_speed - m_min_speed;
 
-    odom_smoother_ = config().blackboard->get<std::shared_ptr<nav3d_util::OdomSmoother>>("odom_smoother");
+    m_odom_smoother = config().blackboard->get<std::shared_ptr<nav3d_util::OdomSmoother>>("odom_smoother");
 }
 
 inline BT::NodeStatus SpeedController::tick() {
     if (!BT::isStatusActive(status())) {
-        BT::getInputOrBlackboard("goals", goals_);
-        BT::getInputOrBlackboard("goal", goal_);
-        period_ = 1.0 / max_rate_;
-        start_ = node_->now();
-        first_tick_ = true;
+        BT::getInputOrBlackboard("goals", m_goals);
+        BT::getInputOrBlackboard("goal", m_goal);
+        m_period = 1.0 / m_max_rate;
+        m_start = m_node->now();
+        m_first_tick = true;
     }
 
     nav_msgs::msg::Goals current_goals;
@@ -44,24 +44,24 @@ inline BT::NodeStatus SpeedController::tick() {
     geometry_msgs::msg::PoseStamped current_goal;
     BT::getInputOrBlackboard("goal", current_goal);
 
-    if (goal_ != current_goal || goals_ != current_goals) {
-        period_ = 1.0 / max_rate_;
-        start_ = node_->now();
-        first_tick_ = true;
-        goal_ = current_goal;
-        goals_ = current_goals;
+    if (m_goal != current_goal || m_goals != current_goals) {
+        m_period = 1.0 / m_max_rate;
+        m_start = m_node->now();
+        m_first_tick = true;
+        m_goal = current_goal;
+        m_goals = current_goals;
     }
 
     setStatus(BT::NodeStatus::RUNNING);
 
-    auto elapsed = node_->now() - start_;
+    auto elapsed = m_node->now() - m_start;
 
-    if (first_tick_ || (child_node_->status() == BT::NodeStatus::RUNNING) || elapsed.seconds() >= period_) {
-        first_tick_ = false;
+    if (m_first_tick || (child_node_->status() == BT::NodeStatus::RUNNING) || elapsed.seconds() >= m_period) {
+        m_first_tick = false;
 
-        if (elapsed.seconds() >= period_) {
+        if (elapsed.seconds() >= m_period) {
             updatePeriod();
-            start_ = node_->now();
+            m_start = m_node->now();
         }
 
         return child_node_->executeTick();

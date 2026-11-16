@@ -15,9 +15,9 @@ class RecoveryNode : public BT::ControlNode {
     static BT::PortsList providedPorts() { return {BT::InputPort<int>("number_of_retries", 1, "Number of retries")}; }
 
   private:
-    unsigned int current_child_idx_;
-    unsigned int number_of_retries_;
-    unsigned int retry_count_;
+    unsigned int m_current_child_idx;
+    unsigned int m_number_of_retries;
+    unsigned int m_retry_count;
 
     BT::NodeStatus tick() override;
     void halt() override;

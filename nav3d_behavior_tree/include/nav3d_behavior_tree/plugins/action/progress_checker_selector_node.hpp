@@ -30,13 +30,13 @@ class ProgressCheckerSelector : public BT::SyncActionNode {
 
     void callbackProgressCheckerSelect(const std_msgs::msg::String::SharedPtr msg);
 
-    rclcpp::Subscription<std_msgs::msg::String>::SharedPtr progress_checker_selector_sub_;
+    rclcpp::Subscription<std_msgs::msg::String>::SharedPtr m_progress_checker_selector_sub;
 
-    std::string last_selected_progress_checker_;
+    std::string m_last_selected_progress_checker;
 
-    rclcpp::Node::SharedPtr node_;
+    rclcpp::Node::SharedPtr m_node;
 
-    std::string topic_name_;
+    std::string m_topic_name;
 };
 
 } // namespace nav3d_behavior_tree

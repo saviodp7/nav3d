@@ -27,20 +27,20 @@ class BtNavigator : public nav3d_util::LifecycleNode {
     nav3d_util::CallbackReturn on_cleanup(const rclcpp_lifecycle::State& state) override;
     nav3d_util::CallbackReturn on_shutdown(const rclcpp_lifecycle::State& state) override;
 
-    pluginlib::ClassLoader<nav3d_core::NavigatorBase> class_loader_;
-    std::vector<pluginlib::UniquePtr<nav3d_core::NavigatorBase>> navigators_;
-    nav3d_core::NavigatorMuxer plugin_muxer_;
+    pluginlib::ClassLoader<nav3d_core::NavigatorBase> m_class_loader;
+    std::vector<pluginlib::UniquePtr<nav3d_core::NavigatorBase>> m_navigators;
+    nav3d_core::NavigatorMuxer m_plugin_muxer;
 
-    std::shared_ptr<nav3d_util::OdomSmoother> odom_smoother_;
+    std::shared_ptr<nav3d_util::OdomSmoother> m_odom_smoother;
 
-    std::string robot_frame_;
-    std::string global_frame_;
-    double transform_tolerance_;
-    double filter_duration_;
-    std::string odom_topic_;
+    std::string m_robot_frame;
+    std::string m_global_frame;
+    double m_transform_tolerance;
+    double m_filter_duration;
+    std::string m_odom_topic;
 
-    std::shared_ptr<tf2_ros::Buffer> tf_;
-    std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
+    std::shared_ptr<tf2_ros::Buffer> m_tf;
+    std::shared_ptr<tf2_ros::TransformListener> m_tf_listener;
 };
 
 } // namespace nav3d_bt_navigator

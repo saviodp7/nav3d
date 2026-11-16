@@ -36,36 +36,37 @@ class SpeedController : public BT::DecoratorNode {
     BT::NodeStatus tick() override;
 
     inline double getScaledRate(const double& speed) {
-        return std::max(std::min((((speed - min_speed_) / d_speed_) * d_rate_) + min_rate_, max_rate_), min_rate_);
+        return std::max(std::min((((speed - m_min_speed) / m_d_speed) * m_d_rate) + m_min_rate, m_max_rate),
+                        m_min_rate);
     }
 
     inline void updatePeriod() {
-        auto velocity = odom_smoother_->getTwist();
+        auto velocity = m_odom_smoother->getTwist();
         double speed = std::hypot(velocity.linear.x, velocity.linear.y);
         double rate = getScaledRate(speed);
-        period_ = 1.0 / rate;
+        m_period = 1.0 / rate;
     }
 
-    rclcpp::Node::SharedPtr node_;
+    rclcpp::Node::SharedPtr m_node;
 
-    rclcpp::Time start_;
+    rclcpp::Time m_start;
 
-    std::shared_ptr<nav3d_util::OdomSmoother> odom_smoother_;
+    std::shared_ptr<nav3d_util::OdomSmoother> m_odom_smoother;
 
-    bool first_tick_;
+    bool m_first_tick;
 
-    double period_;
+    double m_period;
 
-    double min_rate_;
-    double max_rate_;
-    double d_rate_;
+    double m_min_rate;
+    double m_max_rate;
+    double m_d_rate;
 
-    double min_speed_;
-    double max_speed_;
-    double d_speed_;
+    double m_min_speed;
+    double m_max_speed;
+    double m_d_speed;
 
-    geometry_msgs::msg::PoseStamped goal_;
-    nav_msgs::msg::Goals goals_;
+    geometry_msgs::msg::PoseStamped m_goal;
+    nav_msgs::msg::Goals m_goals;
 };
 
 } // namespace nav3d_behavior_tree

@@ -23,9 +23,9 @@ class LifecycleServiceClient {
     uint8_t get_state(std::chrono::milliseconds timeout = std::chrono::milliseconds(2000));
 
   protected:
-    rclcpp::Node::SharedPtr node_;
-    ServiceClient<lifecycle_msgs::srv::ChangeState> change_state_;
-    ServiceClient<lifecycle_msgs::srv::GetState> get_state_;
+    rclcpp::Node::SharedPtr m_node;
+    ServiceClient<lifecycle_msgs::srv::ChangeState> m_change_state;
+    ServiceClient<lifecycle_msgs::srv::GetState> m_get_state;
 };
 
 } // namespace nav3d_util

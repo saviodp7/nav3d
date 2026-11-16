@@ -28,15 +28,15 @@ class DistanceTraveledCondition : public BT::ConditionNode {
     }
 
   private:
-    rclcpp::Node::SharedPtr node_;
-    std::shared_ptr<tf2_ros::Buffer> tf_;
+    rclcpp::Node::SharedPtr m_node;
+    std::shared_ptr<tf2_ros::Buffer> m_tf;
 
-    geometry_msgs::msg::PoseStamped start_pose_;
+    geometry_msgs::msg::PoseStamped m_start_pose;
 
-    double distance_;
-    double transform_tolerance_;
-    std::string global_frame_;
-    std::string robot_base_frame_;
+    double m_distance;
+    double m_transform_tolerance;
+    std::string m_global_frame;
+    std::string m_robot_base_frame;
 };
 
 } // namespace nav3d_behavior_tree

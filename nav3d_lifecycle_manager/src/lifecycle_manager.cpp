@@ -15,7 +15,7 @@ using nav3d_util::LifecycleServiceClient;
 namespace nav3d_lifecycle_manager {
 
 LifecycleManager::LifecycleManager(const rclcpp::NodeOptions& options)
-    : Node("lifecycle_manager", options), diagnostics_updater_(this) {
+    : Node("lifecycle_manager", options), m_diagnostics_updater(this) {
     RCLCPP_INFO(get_logger(), "Creating");
 
     declare_parameter("node_names", rclcpp::PARAMETER_STRING_ARRAY);
@@ -26,66 +26,66 @@ LifecycleManager::LifecycleManager(const rclcpp::NodeOptions& options)
 
     registerRclPreshutdownCallback();
 
-    node_names_ = get_parameter("node_names").as_string_array();
-    get_parameter("autostart", autostart_);
+    m_node_names = get_parameter("node_names").as_string_array();
+    get_parameter("autostart", m_autostart);
 
     double bond_timeout_s;
     get_parameter("bond_timeout", bond_timeout_s);
-    bond_timeout_ =
+    m_bond_timeout =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::duration<double>(bond_timeout_s));
 
     double respawn_timeout_s;
     get_parameter("bond_respawn_max_duration", respawn_timeout_s);
-    bond_respawn_max_duration_ = rclcpp::Duration::from_seconds(respawn_timeout_s);
+    m_bond_respawn_max_duration = rclcpp::Duration::from_seconds(respawn_timeout_s);
 
-    get_parameter("attempt_respawn_reconnection", attempt_respawn_reconnection_);
+    get_parameter("attempt_respawn_reconnection", m_attempt_respawn_reconnection);
 
-    callback_group_ = create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive, false);
+    m_callback_group = create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive, false);
 
-    manager_srv_ = create_service<ManageLifecycleNodes>(get_name() + std::string("/manage_nodes"),
-                                                        std::bind(&LifecycleManager::managerCallback, this, _1, _2, _3),
-                                                        rclcpp::ServicesQoS(), callback_group_);
+    m_manager_srv = create_service<ManageLifecycleNodes>(
+        get_name() + std::string("/manage_nodes"), std::bind(&LifecycleManager::managerCallback, this, _1, _2, _3),
+        rclcpp::ServicesQoS(), m_callback_group);
 
-    is_active_srv_ = create_service<std_srvs::srv::Trigger>(
+    m_is_active_srv = create_service<std_srvs::srv::Trigger>(
         get_name() + std::string("/is_active"), std::bind(&LifecycleManager::isActiveCallback, this, _1, _2, _3),
-        rclcpp::ServicesQoS(), callback_group_);
+        rclcpp::ServicesQoS(), m_callback_group);
 
-    transition_state_map_[Transition::TRANSITION_CONFIGURE] = State::PRIMARY_STATE_INACTIVE;
-    transition_state_map_[Transition::TRANSITION_CLEANUP] = State::PRIMARY_STATE_UNCONFIGURED;
-    transition_state_map_[Transition::TRANSITION_ACTIVATE] = State::PRIMARY_STATE_ACTIVE;
-    transition_state_map_[Transition::TRANSITION_DEACTIVATE] = State::PRIMARY_STATE_INACTIVE;
-    transition_state_map_[Transition::TRANSITION_UNCONFIGURED_SHUTDOWN] = State::PRIMARY_STATE_FINALIZED;
+    m_transition_state_map[Transition::TRANSITION_CONFIGURE] = State::PRIMARY_STATE_INACTIVE;
+    m_transition_state_map[Transition::TRANSITION_CLEANUP] = State::PRIMARY_STATE_UNCONFIGURED;
+    m_transition_state_map[Transition::TRANSITION_ACTIVATE] = State::PRIMARY_STATE_ACTIVE;
+    m_transition_state_map[Transition::TRANSITION_DEACTIVATE] = State::PRIMARY_STATE_INACTIVE;
+    m_transition_state_map[Transition::TRANSITION_UNCONFIGURED_SHUTDOWN] = State::PRIMARY_STATE_FINALIZED;
 
-    transition_label_map_[Transition::TRANSITION_CONFIGURE] = std::string("Configuring ");
-    transition_label_map_[Transition::TRANSITION_CLEANUP] = std::string("Cleaning up ");
-    transition_label_map_[Transition::TRANSITION_ACTIVATE] = std::string("Activating ");
-    transition_label_map_[Transition::TRANSITION_DEACTIVATE] = std::string("Deactivating ");
-    transition_label_map_[Transition::TRANSITION_UNCONFIGURED_SHUTDOWN] = std::string("Shutting down ");
+    m_transition_label_map[Transition::TRANSITION_CONFIGURE] = std::string("Configuring ");
+    m_transition_label_map[Transition::TRANSITION_CLEANUP] = std::string("Cleaning up ");
+    m_transition_label_map[Transition::TRANSITION_ACTIVATE] = std::string("Activating ");
+    m_transition_label_map[Transition::TRANSITION_DEACTIVATE] = std::string("Deactivating ");
+    m_transition_label_map[Transition::TRANSITION_UNCONFIGURED_SHUTDOWN] = std::string("Shutting down ");
 
-    init_timer_ = this->create_wall_timer(0s, [this]() -> void {
-        init_timer_->cancel();
+    m_init_timer = this->create_wall_timer(0s, [this]() -> void {
+        m_init_timer->cancel();
         createLifecycleServiceClients();
-        if (autostart_) {
-            init_timer_ = this->create_wall_timer(
+        if (m_autostart) {
+            m_init_timer = this->create_wall_timer(
                 0s,
                 [this]() -> void {
-                    init_timer_->cancel();
+                    m_init_timer->cancel();
                     startup();
                 },
-                callback_group_);
+                m_callback_group);
         }
         auto executor = std::make_shared<rclcpp::executors::SingleThreadedExecutor>();
-        executor->add_callback_group(callback_group_, get_node_base_interface());
-        service_thread_ = std::make_unique<nav3d_util::NodeThread>(executor);
+        executor->add_callback_group(m_callback_group, get_node_base_interface());
+        m_service_thread = std::make_unique<nav3d_util::NodeThread>(executor);
     });
 
-    diagnostics_updater_.setHardwareID("Nav3D");
-    diagnostics_updater_.add("Nav3D Health", this, &LifecycleManager::CreateActiveDiagnostic);
+    m_diagnostics_updater.setHardwareID("Nav3D");
+    m_diagnostics_updater.add("Nav3D Health", this, &LifecycleManager::CreateActiveDiagnostic);
 }
 
 LifecycleManager::~LifecycleManager() {
     RCLCPP_INFO(get_logger(), "Destroying %s", get_name());
-    service_thread_.reset();
+    m_service_thread.reset();
 }
 
 void LifecycleManager::managerCallback(const std::shared_ptr<rmw_request_id_t> /*request_header*/,
@@ -113,11 +113,11 @@ void LifecycleManager::managerCallback(const std::shared_ptr<rmw_request_id_t> /
 void LifecycleManager::isActiveCallback(const std::shared_ptr<rmw_request_id_t> /*request_header*/,
                                         const std::shared_ptr<std_srvs::srv::Trigger::Request> /*request*/,
                                         std::shared_ptr<std_srvs::srv::Trigger::Response> response) {
-    response->success = system_active_;
+    response->success = m_system_active;
 }
 
 void LifecycleManager::CreateActiveDiagnostic(diagnostic_updater::DiagnosticStatusWrapper& stat) {
-    if (system_active_) {
+    if (m_system_active) {
         stat.summary(diagnostic_msgs::msg::DiagnosticStatus::OK, "Nav3D is active");
     } else {
         stat.summary(diagnostic_msgs::msg::DiagnosticStatus::ERROR, "Nav3D is inactive");
@@ -126,28 +126,28 @@ void LifecycleManager::CreateActiveDiagnostic(diagnostic_updater::DiagnosticStat
 
 void LifecycleManager::createLifecycleServiceClients() {
     message("Creating and initializing lifecycle service clients");
-    for (auto& node_name : node_names_) {
-        node_map_[node_name] = std::make_shared<LifecycleServiceClient>(node_name, shared_from_this());
+    for (auto& node_name : m_node_names) {
+        m_node_map[node_name] = std::make_shared<LifecycleServiceClient>(node_name, shared_from_this());
     }
 }
 
 void LifecycleManager::destroyLifecycleServiceClients() {
     message("Destroying lifecycle service clients");
-    for (auto& kv : node_map_) {
+    for (auto& kv : m_node_map) {
         kv.second.reset();
     }
 }
 
 bool LifecycleManager::createBondConnection(const std::string& node_name) {
-    const double timeout_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(bond_timeout_).count();
+    const double timeout_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(m_bond_timeout).count();
     const double timeout_s = timeout_ns / 1e9;
 
-    if (bond_map_.find(node_name) == bond_map_.end() && bond_timeout_.count() > 0.0) {
-        bond_map_[node_name] = std::make_shared<bond::Bond>("bond", node_name, shared_from_this());
-        bond_map_[node_name]->setHeartbeatTimeout(timeout_s);
-        bond_map_[node_name]->setHeartbeatPeriod(0.10);
-        bond_map_[node_name]->start();
-        if (!bond_map_[node_name]->waitUntilFormed(
+    if (m_bond_map.find(node_name) == m_bond_map.end() && m_bond_timeout.count() > 0.0) {
+        m_bond_map[node_name] = std::make_shared<bond::Bond>("bond", node_name, shared_from_this());
+        m_bond_map[node_name]->setHeartbeatTimeout(timeout_s);
+        m_bond_map[node_name]->setHeartbeatPeriod(0.10);
+        m_bond_map[node_name]->start();
+        if (!m_bond_map[node_name]->waitUntilFormed(
                 rclcpp::Duration(rclcpp::Duration::from_nanoseconds(timeout_ns / 2)))) {
             RCLCPP_ERROR(get_logger(),
                          "Server %s was unable to be reached after %0.2fs by bond. "
@@ -162,10 +162,10 @@ bool LifecycleManager::createBondConnection(const std::string& node_name) {
 }
 
 bool LifecycleManager::changeStateForNode(const std::string& node_name, std::uint8_t transition) {
-    message(transition_label_map_[transition] + node_name);
+    message(m_transition_label_map[transition] + node_name);
 
-    if (!node_map_[node_name]->change_state(transition) ||
-        !(node_map_[node_name]->get_state() == transition_state_map_[transition])) {
+    if (!m_node_map[node_name]->change_state(transition) ||
+        !(m_node_map[node_name]->get_state() == m_transition_state_map[transition])) {
         RCLCPP_ERROR(get_logger(), "Failed to change state for node: %s", node_name.c_str());
         return false;
     }
@@ -173,7 +173,7 @@ bool LifecycleManager::changeStateForNode(const std::string& node_name, std::uin
     if (transition == Transition::TRANSITION_ACTIVATE) {
         return createBondConnection(node_name);
     } else if (transition == Transition::TRANSITION_DEACTIVATE) {
-        bond_map_.erase(node_name);
+        m_bond_map.erase(node_name);
     }
 
     return true;
@@ -181,7 +181,7 @@ bool LifecycleManager::changeStateForNode(const std::string& node_name, std::uin
 
 bool LifecycleManager::changeStateForAllNodes(std::uint8_t transition, bool hard_change) {
     if (transition == Transition::TRANSITION_CONFIGURE || transition == Transition::TRANSITION_ACTIVATE) {
-        for (auto& node_name : node_names_) {
+        for (auto& node_name : m_node_names) {
             try {
                 if (!changeStateForNode(node_name, transition) && !hard_change) {
                     return false;
@@ -193,7 +193,7 @@ bool LifecycleManager::changeStateForAllNodes(std::uint8_t transition, bool hard
             }
         }
     } else {
-        for (auto rit = node_names_.rbegin(); rit != node_names_.rend(); ++rit) {
+        for (auto rit = m_node_names.rbegin(); rit != m_node_names.rend(); ++rit) {
             try {
                 if (!changeStateForNode(*rit, transition) && !hard_change) {
                     return false;
@@ -223,13 +223,13 @@ bool LifecycleManager::startup() {
         return false;
     }
     message("Managed nodes are active");
-    system_active_ = true;
+    m_system_active = true;
     createBondTimer();
     return true;
 }
 
 bool LifecycleManager::shutdown() {
-    system_active_ = false;
+    m_system_active = false;
     destroyBondTimer();
 
     message("Shutting down managed nodes...");
@@ -240,7 +240,7 @@ bool LifecycleManager::shutdown() {
 }
 
 bool LifecycleManager::reset(bool hard_reset) {
-    system_active_ = false;
+    m_system_active = false;
     destroyBondTimer();
 
     message("Resetting managed nodes...");
@@ -257,7 +257,7 @@ bool LifecycleManager::reset(bool hard_reset) {
 }
 
 bool LifecycleManager::pause() {
-    system_active_ = false;
+    m_system_active = false;
     destroyBondTimer();
 
     message("Pausing managed nodes...");
@@ -278,26 +278,26 @@ bool LifecycleManager::resume() {
     }
 
     message("Managed nodes are active");
-    system_active_ = true;
+    m_system_active = true;
     createBondTimer();
     return true;
 }
 
 void LifecycleManager::createBondTimer() {
-    if (bond_timeout_.count() <= 0) {
+    if (m_bond_timeout.count() <= 0) {
         return;
     }
 
     message("Creating bond timer...");
-    bond_timer_ =
-        this->create_wall_timer(200ms, std::bind(&LifecycleManager::checkBondConnections, this), callback_group_);
+    m_bond_timer =
+        this->create_wall_timer(200ms, std::bind(&LifecycleManager::checkBondConnections, this), m_callback_group);
 }
 
 void LifecycleManager::destroyBondTimer() {
-    if (bond_timer_) {
+    if (m_bond_timer) {
         message("Terminating bond timer...");
-        bond_timer_->cancel();
-        bond_timer_.reset();
+        m_bond_timer->cancel();
+        m_bond_timer.reset();
     }
 }
 
@@ -306,10 +306,10 @@ void LifecycleManager::onRclPreshutdown() {
 
     destroyBondTimer();
 
-    service_thread_.reset();
-    node_names_.clear();
-    node_map_.clear();
-    bond_map_.clear();
+    m_service_thread.reset();
+    m_node_names.clear();
+    m_node_map.clear();
+    m_bond_map.clear();
 }
 
 void LifecycleManager::registerRclPreshutdownCallback() {
@@ -319,29 +319,29 @@ void LifecycleManager::registerRclPreshutdownCallback() {
 }
 
 void LifecycleManager::checkBondConnections() {
-    if (!system_active_ || !rclcpp::ok() || bond_map_.empty()) {
+    if (!m_system_active || !rclcpp::ok() || m_bond_map.empty()) {
         return;
     }
 
-    for (auto& node_name : node_names_) {
+    for (auto& node_name : m_node_names) {
         if (!rclcpp::ok()) {
             return;
         }
 
-        if (bond_map_[node_name]->isBroken()) {
+        if (m_bond_map[node_name]->isBroken()) {
             message(std::string("Have not received a heartbeat from " + node_name + "."));
 
             RCLCPP_ERROR(get_logger(),
                          "CRITICAL FAILURE: SERVER %s IS DOWN after not receiving a heartbeat for %i ms."
                          " Shutting down related nodes.",
-                         node_name.c_str(), static_cast<int>(bond_timeout_.count()));
+                         node_name.c_str(), static_cast<int>(m_bond_timeout.count()));
 
             reset(true);
-            bond_map_.clear();
+            m_bond_map.clear();
 
-            if (attempt_respawn_reconnection_) {
-                bond_respawn_timer_ = this->create_wall_timer(
-                    1s, std::bind(&LifecycleManager::checkBondRespawnConnection, this), callback_group_);
+            if (m_attempt_respawn_reconnection) {
+                m_bond_respawn_timer = this->create_wall_timer(
+                    1s, std::bind(&LifecycleManager::checkBondRespawnConnection, this), m_callback_group);
             }
             return;
         }
@@ -349,25 +349,25 @@ void LifecycleManager::checkBondConnections() {
 }
 
 void LifecycleManager::checkBondRespawnConnection() {
-    if (bond_respawn_start_time_.nanoseconds() == 0) {
-        bond_respawn_start_time_ = now();
+    if (m_bond_respawn_start_time.nanoseconds() == 0) {
+        m_bond_respawn_start_time = now();
     }
 
-    if (system_active_ || !rclcpp::ok() || node_names_.empty()) {
-        bond_respawn_start_time_ = rclcpp::Time(0);
-        bond_respawn_timer_.reset();
+    if (m_system_active || !rclcpp::ok() || m_node_names.empty()) {
+        m_bond_respawn_start_time = rclcpp::Time(0);
+        m_bond_respawn_timer.reset();
         return;
     }
 
     int live_servers = 0;
-    const int max_live_servers = static_cast<int>(node_names_.size());
-    for (auto& node_name : node_names_) {
+    const int max_live_servers = static_cast<int>(m_node_names.size());
+    for (auto& node_name : m_node_names) {
         if (!rclcpp::ok()) {
             return;
         }
 
         try {
-            node_map_[node_name]->get_state();
+            m_node_map[node_name]->get_state();
             live_servers++;
         } catch (...) {
             break;
@@ -376,13 +376,13 @@ void LifecycleManager::checkBondRespawnConnection() {
 
     if (live_servers == max_live_servers) {
         message("Successfully re-established connections from server respawns, starting back up.");
-        bond_respawn_start_time_ = rclcpp::Time(0);
-        bond_respawn_timer_.reset();
+        m_bond_respawn_start_time = rclcpp::Time(0);
+        m_bond_respawn_timer.reset();
         startup();
-    } else if (now() - bond_respawn_start_time_ >= bond_respawn_max_duration_) {
+    } else if (now() - m_bond_respawn_start_time >= m_bond_respawn_max_duration) {
         message("Failed to re-establish connection from a server crash after maximum timeout.");
-        bond_respawn_start_time_ = rclcpp::Time(0);
-        bond_respawn_timer_.reset();
+        m_bond_respawn_start_time = rclcpp::Time(0);
+        m_bond_respawn_timer.reset();
     }
 }
 

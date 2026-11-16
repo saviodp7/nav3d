@@ -36,9 +36,9 @@ class BehaviorTreeEngine {
     void haltAllActions(BT::Tree& tree);
 
   protected:
-    BT::BehaviorTreeFactory factory_;
-    rclcpp::Clock::SharedPtr clock_;
-    std::unique_ptr<BT::Groot2Publisher> groot_monitor_;
+    BT::BehaviorTreeFactory m_factory;
+    rclcpp::Clock::SharedPtr m_clock;
+    std::unique_ptr<BT::Groot2Publisher> m_groot_monitor;
 };
 
 } // namespace nav3d_behavior_tree

@@ -10,11 +10,11 @@ NavigateThroughPosesAction::NavigateThroughPosesAction(const std::string& xml_ta
     : BtActionNode<nav3d_msgs::action::NavigateThroughPoses>(xml_tag_name, action_name, conf) {}
 
 void NavigateThroughPosesAction::on_tick() {
-    if (!getInput("goals", goal_.poses)) {
-        RCLCPP_ERROR(node_->get_logger(), "NavigateThroughPosesAction: goal not provided");
+    if (!getInput("goals", m_goal.poses)) {
+        RCLCPP_ERROR(m_node->get_logger(), "NavigateThroughPosesAction: goal not provided");
         return;
     }
-    getInput("behavior_tree", goal_.behavior_tree);
+    getInput("behavior_tree", m_goal.behavior_tree);
 }
 
 BT::NodeStatus NavigateThroughPosesAction::on_success() {
@@ -24,8 +24,8 @@ BT::NodeStatus NavigateThroughPosesAction::on_success() {
 }
 
 BT::NodeStatus NavigateThroughPosesAction::on_aborted() {
-    setOutput("error_code_id", result_.result->error_code);
-    setOutput("error_msg", result_.result->error_msg);
+    setOutput("error_code_id", m_result.result->error_code);
+    setOutput("error_msg", m_result.result->error_msg);
     return BT::NodeStatus::FAILURE;
 }
 

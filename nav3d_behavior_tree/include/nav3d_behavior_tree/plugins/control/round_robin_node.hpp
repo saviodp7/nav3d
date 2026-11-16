@@ -20,8 +20,8 @@ class RoundRobinNode : public BT::ControlNode {
     static BT::PortsList providedPorts() { return {}; }
 
   private:
-    unsigned int current_child_idx_{0};
-    unsigned int num_failed_children_{0};
+    unsigned int m_current_child_idx{0};
+    unsigned int m_num_failed_children{0};
 };
 
 } // namespace nav3d_behavior_tree

@@ -6,9 +6,9 @@ namespace nav3d_behavior_tree {
 
 WouldARouteRecoveryHelp::WouldARouteRecoveryHelp(const std::string& condition_name, const BT::NodeConfiguration& conf)
     : AreErrorCodesPresent(condition_name, conf) {
-    error_codes_to_check_ = {ActionResult::UNKNOWN,      ActionResult::NO_VALID_ROUTE,
-                             ActionResult::TIMEOUT,      TrackActionResult::UNKNOWN,
-                             TrackActionResult::TIMEOUT, TrackActionResult::NO_VALID_ROUTE};
+    m_error_codes_to_check = {ActionResult::UNKNOWN,      ActionResult::NO_VALID_ROUTE,
+                              ActionResult::TIMEOUT,      TrackActionResult::UNKNOWN,
+                              TrackActionResult::TIMEOUT, TrackActionResult::NO_VALID_ROUTE};
 }
 
 } // namespace nav3d_behavior_tree

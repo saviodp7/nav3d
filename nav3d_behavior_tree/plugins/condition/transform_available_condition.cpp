@@ -14,26 +14,26 @@ namespace nav3d_behavior_tree {
 
 TransformAvailableCondition::TransformAvailableCondition(const std::string& condition_name,
                                                          const BT::NodeConfiguration& conf)
-    : BT::ConditionNode(condition_name, conf), was_found_(false) {
-    node_ = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
-    tf_ = config().blackboard->get<std::shared_ptr<tf2_ros::Buffer>>("tf_buffer");
+    : BT::ConditionNode(condition_name, conf), m_was_found(false) {
+    m_node = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
+    m_tf = config().blackboard->get<std::shared_ptr<tf2_ros::Buffer>>("tf_buffer");
 }
 
 TransformAvailableCondition::~TransformAvailableCondition() {
-    RCLCPP_DEBUG(node_->get_logger(), "Shutting down TransformAvailableCondition BT node");
+    RCLCPP_DEBUG(m_node->get_logger(), "Shutting down TransformAvailableCondition BT node");
 }
 
 void TransformAvailableCondition::initialize() {
-    getInput("child", child_frame_);
-    getInput("parent", parent_frame_);
+    getInput("child", m_child_frame);
+    getInput("parent", m_parent_frame);
 
-    if (child_frame_.empty() || parent_frame_.empty()) {
-        RCLCPP_FATAL(node_->get_logger(), "Child frame (%s) or parent frame (%s) were empty.", child_frame_.c_str(),
-                     parent_frame_.c_str());
+    if (m_child_frame.empty() || m_parent_frame.empty()) {
+        RCLCPP_FATAL(m_node->get_logger(), "Child frame (%s) or parent frame (%s) were empty.", m_child_frame.c_str(),
+                     m_parent_frame.c_str());
         throw std::runtime_error("TransformAvailableCondition: Child or parent frames not provided!");
     }
 
-    RCLCPP_DEBUG(node_->get_logger(), "Initialized an TransformAvailableCondition BT node");
+    RCLCPP_DEBUG(m_node->get_logger(), "Initialized an TransformAvailableCondition BT node");
 }
 
 BT::NodeStatus TransformAvailableCondition::tick() {
@@ -41,20 +41,20 @@ BT::NodeStatus TransformAvailableCondition::tick() {
         initialize();
     }
 
-    if (was_found_) {
+    if (m_was_found) {
         return BT::NodeStatus::SUCCESS;
     }
 
     std::string tf_error;
-    const bool found = tf_->canTransform(child_frame_, parent_frame_, tf2::TimePointZero, &tf_error);
+    const bool found = m_tf->canTransform(m_child_frame, m_parent_frame, tf2::TimePointZero, &tf_error);
 
     if (found) {
-        was_found_ = true;
+        m_was_found = true;
         return BT::NodeStatus::SUCCESS;
     }
 
-    RCLCPP_INFO(node_->get_logger(), "Transform from %s to %s was not found, tf error: %s", child_frame_.c_str(),
-                parent_frame_.c_str(), tf_error.c_str());
+    RCLCPP_INFO(m_node->get_logger(), "Transform from %s to %s was not found, tf error: %s", m_child_frame.c_str(),
+                m_parent_frame.c_str(), tf_error.c_str());
 
     return BT::NodeStatus::FAILURE;
 }

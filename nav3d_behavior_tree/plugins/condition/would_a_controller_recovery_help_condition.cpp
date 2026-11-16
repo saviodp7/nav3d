@@ -7,8 +7,8 @@ namespace nav3d_behavior_tree {
 WouldAControllerRecoveryHelp::WouldAControllerRecoveryHelp(const std::string& condition_name,
                                                            const BT::NodeConfiguration& conf)
     : AreErrorCodesPresent(condition_name, conf) {
-    error_codes_to_check_ = {ActionResult::UNKNOWN, ActionResult::PATIENCE_EXCEEDED,
-                             ActionResult::FAILED_TO_MAKE_PROGRESS, ActionResult::NO_VALID_CONTROL};
+    m_error_codes_to_check = {ActionResult::UNKNOWN, ActionResult::PATIENCE_EXCEEDED,
+                              ActionResult::FAILED_TO_MAKE_PROGRESS, ActionResult::NO_VALID_CONTROL};
 }
 
 } // namespace nav3d_behavior_tree

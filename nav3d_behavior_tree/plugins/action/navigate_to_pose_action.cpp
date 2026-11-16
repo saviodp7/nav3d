@@ -10,11 +10,11 @@ NavigateToPoseAction::NavigateToPoseAction(const std::string& xml_tag_name, cons
     : BtActionNode<Action>(xml_tag_name, action_name, conf) {}
 
 void NavigateToPoseAction::on_tick() {
-    if (!getInput("goal", goal_.pose)) {
-        RCLCPP_ERROR(node_->get_logger(), "NavigateToPoseAction: goal not provided");
+    if (!getInput("goal", m_goal.pose)) {
+        RCLCPP_ERROR(m_node->get_logger(), "NavigateToPoseAction: goal not provided");
         return;
     }
-    getInput("behavior_tree", goal_.behavior_tree);
+    getInput("behavior_tree", m_goal.behavior_tree);
 }
 
 BT::NodeStatus NavigateToPoseAction::on_success() {
@@ -24,8 +24,8 @@ BT::NodeStatus NavigateToPoseAction::on_success() {
 }
 
 BT::NodeStatus NavigateToPoseAction::on_aborted() {
-    setOutput("error_code_id", result_.result->error_code);
-    setOutput("error_msg", result_.result->error_msg);
+    setOutput("error_code_id", m_result.result->error_code);
+    setOutput("error_msg", m_result.result->error_msg);
     return BT::NodeStatus::FAILURE;
 }
 

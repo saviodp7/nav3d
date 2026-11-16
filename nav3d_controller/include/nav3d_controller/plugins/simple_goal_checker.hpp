@@ -25,16 +25,16 @@ class SimpleGoalChecker : public nav3d_core::GoalChecker {
     bool getTolerances(geometry_msgs::msg::Pose& pose_tolerance, geometry_msgs::msg::Twist& vel_tolerance) override;
 
   protected:
-    double xyz_goal_tolerance_{0.1};
-    double yaw_goal_tolerance_{0.1};
+    double m_xyz_goal_tolerance{0.1};
+    double m_yaw_goal_tolerance{0.1};
 
-    bool stateful_{true};
-    bool check_xyz_{true};
+    bool m_stateful{true};
+    bool m_check_xyz{true};
 
-    double xyz_goal_tolerance_sq_{0.01};
+    double m_xyz_goal_tolerance_sq{0.01};
 
-    rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr dyn_params_handler_;
-    std::string plugin_name_;
+    rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr m_dyn_params_handler;
+    std::string m_plugin_name;
 
     rcl_interfaces::msg::SetParametersResult dynamicParametersCallback(std::vector<rclcpp::Parameter> parameters);
 };

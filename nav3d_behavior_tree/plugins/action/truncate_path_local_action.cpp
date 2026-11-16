@@ -19,7 +19,7 @@ namespace nav3d_behavior_tree {
 
 TruncatePathLocal::TruncatePathLocal(const std::string& name, const BT::NodeConfiguration& conf)
     : BT::ActionNodeBase(name, conf) {
-    tf_buffer_ = config().blackboard->get<std::shared_ptr<tf2_ros::Buffer>>("tf_buffer");
+    m_tf_buffer = config().blackboard->get<std::shared_ptr<tf2_ros::Buffer>>("tf_buffer");
 }
 
 BT::NodeStatus TruncatePathLocal::tick() {
@@ -47,45 +47,45 @@ BT::NodeStatus TruncatePathLocal::tick() {
     const bool path_pruning = std::isfinite(max_robot_pose_search_dist);
     nav_msgs::msg::Path new_path;
     getInput("input_path", new_path);
-    if (!path_pruning || new_path != path_) {
-        path_ = new_path;
-        closest_pose_detection_begin_ = path_.poses.begin();
+    if (!path_pruning || new_path != m_path) {
+        m_path = new_path;
+        m_closest_pose_detection_begin = m_path.poses.begin();
     }
 
-    if (!getRobotPose(path_.header.frame_id, pose)) {
+    if (!getRobotPose(m_path.header.frame_id, pose)) {
         return BT::NodeStatus::FAILURE;
     }
 
-    if (path_.poses.empty()) {
-        setOutput("output_path", path_);
+    if (m_path.poses.empty()) {
+        setOutput("output_path", m_path);
         return BT::NodeStatus::SUCCESS;
     }
 
-    auto closest_pose_detection_end = path_.poses.end();
+    auto closest_pose_detection_end = m_path.poses.end();
     if (path_pruning) {
         closest_pose_detection_end = nav3d_util::geometry_utils::first_after_integrated_distance(
-            closest_pose_detection_begin_, path_.poses.end(), max_robot_pose_search_dist);
+            m_closest_pose_detection_begin, m_path.poses.end(), max_robot_pose_search_dist);
     }
 
     auto current_pose =
-        nav3d_util::geometry_utils::min_by(closest_pose_detection_begin_, closest_pose_detection_end,
+        nav3d_util::geometry_utils::min_by(m_closest_pose_detection_begin, closest_pose_detection_end,
                                            [&pose, angular_distance_weight](const geometry_msgs::msg::PoseStamped& ps) {
                                                return poseDistance(pose, ps, angular_distance_weight);
                                            });
 
     if (path_pruning) {
-        closest_pose_detection_begin_ = current_pose;
+        m_closest_pose_detection_begin = current_pose;
     }
 
     auto forward_pose_it =
-        nav3d_util::geometry_utils::first_after_integrated_distance(current_pose, path_.poses.end(), distance_forward);
+        nav3d_util::geometry_utils::first_after_integrated_distance(current_pose, m_path.poses.end(), distance_forward);
 
-    if (forward_pose_it == current_pose && (current_pose + 1) != path_.poses.end()) {
+    if (forward_pose_it == current_pose && (current_pose + 1) != m_path.poses.end()) {
         forward_pose_it = current_pose + 1;
     }
 
     nav_msgs::msg::Path output_path;
-    output_path.header = path_.header;
+    output_path.header = m_path.header;
 
     if (mode == "remaining") {
         output_path.poses = std::vector<geometry_msgs::msg::PoseStamped>(current_pose, forward_pose_it);
@@ -94,7 +94,7 @@ BT::NodeStatus TruncatePathLocal::tick() {
         }
     } else {
         auto backward_pose_it = nav3d_util::geometry_utils::first_after_integrated_distance(
-            std::reverse_iterator(current_pose + 1), path_.poses.rend(), distance_backward);
+            std::reverse_iterator(current_pose + 1), m_path.poses.rend(), distance_backward);
 
         output_path.poses = std::vector<geometry_msgs::msg::PoseStamped>(backward_pose_it.base(), forward_pose_it);
     }
@@ -123,7 +123,7 @@ bool TruncatePathLocal::getRobotPose(std::string path_frame_id, geometry_msgs::m
         double transform_tolerance = 0.0;
         getInput("transform_tolerance", transform_tolerance);
 
-        if (!nav3d_util::getCurrentPose(pose, *tf_buffer_, path_frame_id, robot_frame, transform_tolerance)) {
+        if (!nav3d_util::getCurrentPose(pose, *m_tf_buffer, path_frame_id, robot_frame, transform_tolerance)) {
             RCLCPP_WARN(config().blackboard->get<rclcpp::Node::SharedPtr>("node")->get_logger(),
                         "Failed to lookup current robot pose for %s", name().c_str());
             return false;

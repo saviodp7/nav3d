@@ -17,9 +17,9 @@ class RosTopicLogger : public BT::StatusChangeLogger {
   public:
     RosTopicLogger(const rclcpp::Node::WeakPtr& ros_node, const BT::Tree& tree) : StatusChangeLogger(tree.rootNode()) {
         auto node = ros_node.lock();
-        clock_ = node->get_clock();
-        logger_ = node->get_logger();
-        log_pub_ = node->create_publisher<nav3d_msgs::msg::BehaviorTreeLog>("behavior_tree_log", rclcpp::QoS(10));
+        m_clock = node->get_clock();
+        m_logger = node->get_logger();
+        m_log_pub = node->create_publisher<nav3d_msgs::msg::BehaviorTreeLog>("behavior_tree_log", rclcpp::QoS(10));
     }
 
     void callback(BT::Duration timestamp, const BT::TreeNode& node, BT::NodeStatus prev_status,
@@ -31,27 +31,27 @@ class RosTopicLogger : public BT::StatusChangeLogger {
         event.uid = node.UID();
         event.previous_status = toStr(prev_status, false);
         event.current_status = toStr(status, false);
-        event_log_.push_back(std::move(event));
+        m_event_log.push_back(std::move(event));
 
-        RCLCPP_DEBUG(logger_, "[%.3f]: %25s %s -> %s", std::chrono::duration<double>(timestamp).count(),
+        RCLCPP_DEBUG(m_logger, "[%.3f]: %25s %s -> %s", std::chrono::duration<double>(timestamp).count(),
                      node.name().c_str(), toStr(prev_status, true).c_str(), toStr(status, true).c_str());
     }
 
     void flush() override {
-        if (!event_log_.empty()) {
+        if (!m_event_log.empty()) {
             auto log_msg = std::make_unique<nav3d_msgs::msg::BehaviorTreeLog>();
-            log_msg->timestamp = clock_->now();
-            log_msg->event_log = event_log_;
-            log_pub_->publish(std::move(log_msg));
-            event_log_.clear();
+            log_msg->timestamp = m_clock->now();
+            log_msg->event_log = m_event_log;
+            m_log_pub->publish(std::move(log_msg));
+            m_event_log.clear();
         }
     }
 
   protected:
-    rclcpp::Clock::SharedPtr clock_;
-    rclcpp::Logger logger_{rclcpp::get_logger("bt_navigator")};
-    rclcpp::Publisher<nav3d_msgs::msg::BehaviorTreeLog>::SharedPtr log_pub_;
-    std::vector<nav3d_msgs::msg::BehaviorTreeStatusChange> event_log_;
+    rclcpp::Clock::SharedPtr m_clock;
+    rclcpp::Logger m_logger{rclcpp::get_logger("bt_navigator")};
+    rclcpp::Publisher<nav3d_msgs::msg::BehaviorTreeLog>::SharedPtr m_log_pub;
+    std::vector<nav3d_msgs::msg::BehaviorTreeStatusChange> m_event_log;
 };
 
 } // namespace nav3d_behavior_tree

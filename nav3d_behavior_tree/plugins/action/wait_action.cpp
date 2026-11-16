@@ -14,11 +14,11 @@ void WaitAction::initialize() {
     double duration = 0.0;
     getInput("wait_duration", duration);
     if (duration <= 0.0) {
-        RCLCPP_WARN(node_->get_logger(), "Wait duration is negative or zero (%f). Setting to positive.", duration);
+        RCLCPP_WARN(m_node->get_logger(), "Wait duration is negative or zero (%f). Setting to positive.", duration);
         duration = std::abs(duration);
     }
 
-    goal_.time = rclcpp::Duration::from_seconds(duration);
+    m_goal.time = rclcpp::Duration::from_seconds(duration);
 }
 
 void WaitAction::on_tick() {
@@ -36,8 +36,8 @@ BT::NodeStatus WaitAction::on_success() {
 }
 
 BT::NodeStatus WaitAction::on_aborted() {
-    setOutput("error_code_id", result_.result->error_code);
-    setOutput("error_msg", result_.result->error_msg);
+    setOutput("error_code_id", m_result.result->error_code);
+    setOutput("error_msg", m_result.result->error_msg);
     return BT::NodeStatus::FAILURE;
 }
 

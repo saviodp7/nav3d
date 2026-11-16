@@ -14,9 +14,9 @@ GoalUpdatedController::GoalUpdatedController(const std::string& name, const BT::
 
 BT::NodeStatus GoalUpdatedController::tick() {
     if (!BT::isStatusActive(status())) {
-        BT::getInputOrBlackboard("goals", goals_);
-        BT::getInputOrBlackboard("goal", goal_);
-        goal_was_updated_ = true;
+        BT::getInputOrBlackboard("goals", m_goals);
+        BT::getInputOrBlackboard("goal", m_goal);
+        m_goal_was_updated = true;
     }
 
     setStatus(BT::NodeStatus::RUNNING);
@@ -26,14 +26,14 @@ BT::NodeStatus GoalUpdatedController::tick() {
     geometry_msgs::msg::PoseStamped current_goal;
     BT::getInputOrBlackboard("goal", current_goal);
 
-    if (goal_ != current_goal || goals_ != current_goals) {
-        goal_ = current_goal;
-        goals_ = current_goals;
-        goal_was_updated_ = true;
+    if (m_goal != current_goal || m_goals != current_goals) {
+        m_goal = current_goal;
+        m_goals = current_goals;
+        m_goal_was_updated = true;
     }
 
-    if ((child_node_->status() == BT::NodeStatus::RUNNING) || goal_was_updated_) {
-        goal_was_updated_ = false;
+    if ((child_node_->status() == BT::NodeStatus::RUNNING) || m_goal_was_updated) {
+        m_goal_was_updated = false;
         return child_node_->executeTick();
     }
 

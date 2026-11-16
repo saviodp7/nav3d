@@ -7,9 +7,9 @@ namespace nav3d_behavior_tree {
 WouldAPlannerRecoveryHelp::WouldAPlannerRecoveryHelp(const std::string& condition_name,
                                                      const BT::NodeConfiguration& conf)
     : AreErrorCodesPresent(condition_name, conf) {
-    error_codes_to_check_ = {ActionResult::UNKNOWN,        ActionResult::NO_VALID_PATH,
-                             ActionResult::TIMEOUT,        ThroughActionResult::UNKNOWN,
-                             ThroughActionResult::TIMEOUT, ThroughActionResult::NO_VALID_PATH};
+    m_error_codes_to_check = {ActionResult::UNKNOWN,        ActionResult::NO_VALID_PATH,
+                              ActionResult::TIMEOUT,        ThroughActionResult::UNKNOWN,
+                              ThroughActionResult::TIMEOUT, ThroughActionResult::NO_VALID_PATH};
 }
 
 } // namespace nav3d_behavior_tree

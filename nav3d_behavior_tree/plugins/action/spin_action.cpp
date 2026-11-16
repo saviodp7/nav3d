@@ -16,10 +16,10 @@ void SpinAction::initialize() {
     double time_allowance = 0.0;
     getInput("time_allowance", time_allowance);
 
-    goal_.target_yaw = dist;
-    goal_.time_allowance = rclcpp::Duration::from_seconds(time_allowance);
+    m_goal.target_yaw = dist;
+    m_goal.time_allowance = rclcpp::Duration::from_seconds(time_allowance);
 
-    getInput("is_recovery", is_recovery_);
+    getInput("is_recovery", m_is_recovery);
 }
 
 void SpinAction::on_tick() {
@@ -27,7 +27,7 @@ void SpinAction::on_tick() {
         initialize();
     }
 
-    if (is_recovery_) {
+    if (m_is_recovery) {
         increment_recovery_count();
     }
 }
@@ -39,8 +39,8 @@ BT::NodeStatus SpinAction::on_success() {
 }
 
 BT::NodeStatus SpinAction::on_aborted() {
-    setOutput("error_code_id", result_.result->error_code);
-    setOutput("error_msg", result_.result->error_msg);
+    setOutput("error_code_id", m_result.result->error_code);
+    setOutput("error_msg", m_result.result->error_msg);
     return BT::NodeStatus::FAILURE;
 }
 

@@ -15,41 +15,41 @@ using std::placeholders::_1;
 namespace nav3d_controller {
 
 PositionGoalChecker::PositionGoalChecker()
-    : xy_goal_tolerance_(0.25), xy_goal_tolerance_sq_(0.0625), stateful_(true), position_reached_(false) {}
+    : m_xy_goal_tolerance(0.25), m_xy_goal_tolerance_sq(0.0625), m_stateful(true), m_position_reached(false) {}
 
 void PositionGoalChecker::initialize(const rclcpp_lifecycle::LifecycleNode::WeakPtr& parent,
                                      const std::string& plugin_name) {
-    plugin_name_ = plugin_name;
+    m_plugin_name = plugin_name;
     auto node = parent.lock();
 
     nav3d_util::declare_parameter_if_not_declared(node, plugin_name + ".xy_goal_tolerance",
                                                   rclcpp::ParameterValue(0.25));
     nav3d_util::declare_parameter_if_not_declared(node, plugin_name + ".stateful", rclcpp::ParameterValue(true));
 
-    node->get_parameter(plugin_name + ".xy_goal_tolerance", xy_goal_tolerance_);
-    node->get_parameter(plugin_name + ".stateful", stateful_);
+    node->get_parameter(plugin_name + ".xy_goal_tolerance", m_xy_goal_tolerance);
+    node->get_parameter(plugin_name + ".stateful", m_stateful);
 
-    xy_goal_tolerance_sq_ = xy_goal_tolerance_ * xy_goal_tolerance_;
+    m_xy_goal_tolerance_sq = m_xy_goal_tolerance * m_xy_goal_tolerance;
 
-    dyn_params_handler_ =
+    m_dyn_params_handler =
         node->add_on_set_parameters_callback(std::bind(&PositionGoalChecker::dynamicParametersCallback, this, _1));
 }
 
-void PositionGoalChecker::reset() { position_reached_ = false; }
+void PositionGoalChecker::reset() { m_position_reached = false; }
 
 bool PositionGoalChecker::isGoalReached(const geometry_msgs::msg::Pose& query_pose,
                                         const geometry_msgs::msg::Pose& goal_pose, const geometry_msgs::msg::Twist&) {
-    if (stateful_ && position_reached_) {
+    if (m_stateful && m_position_reached) {
         return true;
     }
 
     const double dx = query_pose.position.x - goal_pose.position.x;
     const double dy = query_pose.position.y - goal_pose.position.y;
 
-    const bool reached = (dx * dx + dy * dy <= xy_goal_tolerance_sq_);
+    const bool reached = (dx * dx + dy * dy <= m_xy_goal_tolerance_sq);
 
-    if (stateful_ && reached) {
-        position_reached_ = true;
+    if (m_stateful && reached) {
+        m_position_reached = true;
     }
 
     return reached;
@@ -59,8 +59,8 @@ bool PositionGoalChecker::getTolerances(geometry_msgs::msg::Pose& pose_tolerance
                                         geometry_msgs::msg::Twist& vel_tolerance) {
     const double invalid_field = std::numeric_limits<double>::lowest();
 
-    pose_tolerance.position.x = xy_goal_tolerance_;
-    pose_tolerance.position.y = xy_goal_tolerance_;
+    pose_tolerance.position.x = m_xy_goal_tolerance;
+    pose_tolerance.position.y = m_xy_goal_tolerance;
     pose_tolerance.position.z = invalid_field;
 
     pose_tolerance.orientation.x = 0.0;
@@ -80,8 +80,8 @@ bool PositionGoalChecker::getTolerances(geometry_msgs::msg::Pose& pose_tolerance
 }
 
 void PositionGoalChecker::setXYGoalTolerance(double tolerance) {
-    xy_goal_tolerance_ = tolerance;
-    xy_goal_tolerance_sq_ = tolerance * tolerance;
+    m_xy_goal_tolerance = tolerance;
+    m_xy_goal_tolerance_sq = tolerance * tolerance;
 }
 
 rcl_interfaces::msg::SetParametersResult
@@ -92,18 +92,18 @@ PositionGoalChecker::dynamicParametersCallback(std::vector<rclcpp::Parameter> pa
         const auto& param_type = parameter.get_type();
         const auto& param_name = parameter.get_name();
 
-        if (param_name.find(plugin_name_ + ".") != 0) {
+        if (param_name.find(m_plugin_name + ".") != 0) {
             continue;
         }
 
         if (param_type == ParameterType::PARAMETER_DOUBLE) {
-            if (param_name == plugin_name_ + ".xy_goal_tolerance") {
-                xy_goal_tolerance_ = parameter.as_double();
-                xy_goal_tolerance_sq_ = xy_goal_tolerance_ * xy_goal_tolerance_;
+            if (param_name == m_plugin_name + ".xy_goal_tolerance") {
+                m_xy_goal_tolerance = parameter.as_double();
+                m_xy_goal_tolerance_sq = m_xy_goal_tolerance * m_xy_goal_tolerance;
             }
         } else if (param_type == ParameterType::PARAMETER_BOOL) {
-            if (param_name == plugin_name_ + ".stateful") {
-                stateful_ = parameter.as_bool();
+            if (param_name == m_plugin_name + ".stateful") {
+                m_stateful = parameter.as_bool();
             }
         }
     }

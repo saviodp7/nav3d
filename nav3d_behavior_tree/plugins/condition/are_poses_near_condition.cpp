@@ -11,13 +11,13 @@ namespace nav3d_behavior_tree {
 ArePosesNearCondition::ArePosesNearCondition(const std::string& condition_name, const BT::NodeConfiguration& conf)
     : BT::ConditionNode(condition_name, conf) {
     auto node = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
-    global_frame_ = BT::deconflictPortAndParamFrame<std::string>(node, "global_frame", this);
+    m_global_frame = BT::deconflictPortAndParamFrame<std::string>(node, "global_frame", this);
 }
 
 void ArePosesNearCondition::initialize() {
-    node_ = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
-    tf_ = config().blackboard->get<std::shared_ptr<tf2_ros::Buffer>>("tf_buffer");
-    node_->get_parameter("transform_tolerance", transform_tolerance_);
+    m_node = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
+    m_tf = config().blackboard->get<std::shared_ptr<tf2_ros::Buffer>>("tf_buffer");
+    m_node->get_parameter("transform_tolerance", m_transform_tolerance);
 }
 
 BT::NodeStatus ArePosesNearCondition::tick() {
@@ -37,9 +37,9 @@ bool ArePosesNearCondition::arePosesNearby() {
     getInput("tolerance", tol);
 
     if (pose1.header.frame_id != pose2.header.frame_id) {
-        if (!nav3d_util::transformPoseInTargetFrame(pose1, pose1, *tf_, global_frame_, transform_tolerance_) ||
-            !nav3d_util::transformPoseInTargetFrame(pose2, pose2, *tf_, global_frame_, transform_tolerance_)) {
-            RCLCPP_ERROR(node_->get_logger(), "Failed to transform poses to the same frame");
+        if (!nav3d_util::transformPoseInTargetFrame(pose1, pose1, *m_tf, m_global_frame, m_transform_tolerance) ||
+            !nav3d_util::transformPoseInTargetFrame(pose2, pose2, *m_tf, m_global_frame, m_transform_tolerance)) {
+            RCLCPP_ERROR(m_node->get_logger(), "Failed to transform poses to the same frame");
             return false;
         }
     }

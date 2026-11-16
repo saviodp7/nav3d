@@ -9,81 +9,81 @@
 namespace nav3d_util {
 
 OdomSmoother::OdomSmoother(const rclcpp::Node::WeakPtr& parent, double filter_duration, const std::string& odom_topic)
-    : odom_history_duration_(rclcpp::Duration::from_seconds(filter_duration)) {
+    : m_odom_history_duration(rclcpp::Duration::from_seconds(filter_duration)) {
     auto node = parent.lock();
     if (!node) {
         throw std::runtime_error("OdomSmoother: parent node expired");
     }
 
-    odom_sub_ = node->create_subscription<nav_msgs::msg::Odometry>(
+    m_odom_sub = node->create_subscription<nav_msgs::msg::Odometry>(
         odom_topic, rclcpp::SystemDefaultsQoS(), std::bind(&OdomSmoother::odomCallback, this, std::placeholders::_1));
 
-    odom_cumulate_ = nav_msgs::msg::Odometry{};
+    m_odom_cumulate = nav_msgs::msg::Odometry{};
 }
 
 OdomSmoother::OdomSmoother(const nav3d_util::LifecycleNode::WeakPtr& parent, double filter_duration,
                            const std::string& odom_topic)
-    : odom_history_duration_(rclcpp::Duration::from_seconds(filter_duration)) {
+    : m_odom_history_duration(rclcpp::Duration::from_seconds(filter_duration)) {
     auto node = parent.lock();
     if (!node) {
         throw std::runtime_error("OdomSmoother: parent lifecycle node expired");
     }
 
-    odom_sub_ = node->create_subscription<nav_msgs::msg::Odometry>(
+    m_odom_sub = node->create_subscription<nav_msgs::msg::Odometry>(
         odom_topic, rclcpp::SystemDefaultsQoS(), std::bind(&OdomSmoother::odomCallback, this, std::placeholders::_1));
 
-    odom_cumulate_ = nav_msgs::msg::Odometry{};
+    m_odom_cumulate = nav_msgs::msg::Odometry{};
 }
 
 void OdomSmoother::odomCallback(const nav_msgs::msg::Odometry::SharedPtr msg) {
-    std::lock_guard<std::mutex> lock(odom_mutex_);
-    received_odom_ = true;
+    std::lock_guard<std::mutex> lock(m_odom_mutex);
+    m_received_odom = true;
 
-    if (!odom_history_.empty()) {
+    if (!m_odom_history.empty()) {
         auto current_time = rclcpp::Time(msg->header.stamp);
-        auto front_time = rclcpp::Time(odom_history_.front().header.stamp);
+        auto front_time = rclcpp::Time(m_odom_history.front().header.stamp);
 
-        while ((current_time - front_time) > odom_history_duration_) {
-            const auto& odom = odom_history_.front();
-            odom_cumulate_.twist.twist.linear.x -= odom.twist.twist.linear.x;
-            odom_cumulate_.twist.twist.linear.y -= odom.twist.twist.linear.y;
-            odom_cumulate_.twist.twist.linear.z -= odom.twist.twist.linear.z;
-            odom_cumulate_.twist.twist.angular.x -= odom.twist.twist.angular.x;
-            odom_cumulate_.twist.twist.angular.y -= odom.twist.twist.angular.y;
-            odom_cumulate_.twist.twist.angular.z -= odom.twist.twist.angular.z;
-            odom_history_.pop_front();
+        while ((current_time - front_time) > m_odom_history_duration) {
+            const auto& odom = m_odom_history.front();
+            m_odom_cumulate.twist.twist.linear.x -= odom.twist.twist.linear.x;
+            m_odom_cumulate.twist.twist.linear.y -= odom.twist.twist.linear.y;
+            m_odom_cumulate.twist.twist.linear.z -= odom.twist.twist.linear.z;
+            m_odom_cumulate.twist.twist.angular.x -= odom.twist.twist.angular.x;
+            m_odom_cumulate.twist.twist.angular.y -= odom.twist.twist.angular.y;
+            m_odom_cumulate.twist.twist.angular.z -= odom.twist.twist.angular.z;
+            m_odom_history.pop_front();
 
-            if (odom_history_.empty()) {
+            if (m_odom_history.empty()) {
                 break;
             }
 
-            front_time = rclcpp::Time(odom_history_.front().header.stamp);
+            front_time = rclcpp::Time(m_odom_history.front().header.stamp);
         }
     }
 
-    odom_history_.push_back(*msg);
+    m_odom_history.push_back(*msg);
     updateState();
 }
 
 void OdomSmoother::updateState() {
-    const auto& odom = odom_history_.back();
+    const auto& odom = m_odom_history.back();
 
-    odom_cumulate_.twist.twist.linear.x += odom.twist.twist.linear.x;
-    odom_cumulate_.twist.twist.linear.y += odom.twist.twist.linear.y;
-    odom_cumulate_.twist.twist.linear.z += odom.twist.twist.linear.z;
-    odom_cumulate_.twist.twist.angular.x += odom.twist.twist.angular.x;
-    odom_cumulate_.twist.twist.angular.y += odom.twist.twist.angular.y;
-    odom_cumulate_.twist.twist.angular.z += odom.twist.twist.angular.z;
+    m_odom_cumulate.twist.twist.linear.x += odom.twist.twist.linear.x;
+    m_odom_cumulate.twist.twist.linear.y += odom.twist.twist.linear.y;
+    m_odom_cumulate.twist.twist.linear.z += odom.twist.twist.linear.z;
+    m_odom_cumulate.twist.twist.angular.x += odom.twist.twist.angular.x;
+    m_odom_cumulate.twist.twist.angular.y += odom.twist.twist.angular.y;
+    m_odom_cumulate.twist.twist.angular.z += odom.twist.twist.angular.z;
 
-    vel_smooth_.header = odom.header;
+    m_vel_smooth.header = odom.header;
 
-    const auto n = static_cast<double>(odom_history_.size());
-    vel_smooth_.twist.linear.x = odom_cumulate_.twist.twist.linear.x / n;
-    vel_smooth_.twist.linear.y = odom_cumulate_.twist.twist.linear.y / n;
-    vel_smooth_.twist.linear.z = odom_cumulate_.twist.twist.linear.z / n;
-    vel_smooth_.twist.angular.x = odom_cumulate_.twist.twist.angular.x / n;
-    vel_smooth_.twist.angular.y = odom_cumulate_.twist.twist.angular.y / n;
-    vel_smooth_.twist.angular.z = odom_cumulate_.twist.twist.angular.z / n;
+    const auto n = static_cast<double>(m_odom_history.size());
+    m_vel_smooth.twist.linear.x = m_odom_cumulate.twist.twist.linear.x / n;
+    m_vel_smooth.twist.linear.y = m_odom_cumulate.twist.twist.linear.y / n;
+    m_vel_smooth.twist.linear.z = m_odom_cumulate.twist.twist.linear.z / n;
+    m_vel_smooth.twist.angular.x = m_odom_cumulate.twist.twist.angular.x / n;
+    m_vel_smooth.twist.angular.y = m_odom_cumulate.twist.twist.angular.y / n;
+    m_vel_smooth.twist.angular.z = m_odom_cumulate.twist.twist.angular.z / n;
 }
 
 } // namespace nav3d_util

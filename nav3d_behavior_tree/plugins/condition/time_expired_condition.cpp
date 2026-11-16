@@ -8,29 +8,29 @@
 namespace nav3d_behavior_tree {
 
 TimeExpiredCondition::TimeExpiredCondition(const std::string& condition_name, const BT::NodeConfiguration& conf)
-    : BT::ConditionNode(condition_name, conf), period_(1.0) {}
+    : BT::ConditionNode(condition_name, conf), m_period(1.0) {}
 
 void TimeExpiredCondition::initialize() {
-    getInput("seconds", period_);
-    node_ = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
-    start_ = node_->now();
+    getInput("seconds", m_period);
+    m_node = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
+    m_start = m_node->now();
 }
 
 BT::NodeStatus TimeExpiredCondition::tick() {
     const bool was_active = BT::isStatusActive(status());
     if (!was_active) {
         initialize();
-        start_ = node_->now();
+        m_start = m_node->now();
         return BT::NodeStatus::FAILURE;
     }
 
-    const double seconds = (node_->now() - start_).seconds();
+    const double seconds = (m_node->now() - m_start).seconds();
 
-    if (seconds < period_) {
+    if (seconds < m_period) {
         return BT::NodeStatus::FAILURE;
     }
 
-    start_ = node_->now();
+    m_start = m_node->now();
     return BT::NodeStatus::SUCCESS;
 }
 

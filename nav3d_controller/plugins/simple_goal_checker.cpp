@@ -23,12 +23,12 @@ using std::placeholders::_1;
 namespace nav3d_controller {
 
 SimpleGoalChecker::SimpleGoalChecker()
-    : xyz_goal_tolerance_(0.05), yaw_goal_tolerance_(0.05), stateful_(true), check_xyz_(true),
-      xyz_goal_tolerance_sq_(xyz_goal_tolerance_ * xyz_goal_tolerance_) {}
+    : m_xyz_goal_tolerance(0.05), m_yaw_goal_tolerance(0.05), m_stateful(true), m_check_xyz(true),
+      m_xyz_goal_tolerance_sq(m_xyz_goal_tolerance * m_xyz_goal_tolerance) {}
 
 void SimpleGoalChecker::initialize(const rclcpp_lifecycle::LifecycleNode::WeakPtr& parent,
                                    const std::string& plugin_name) {
-    plugin_name_ = plugin_name;
+    m_plugin_name = plugin_name;
     auto node = parent.lock();
 
     nav3d_util::declare_parameter_if_not_declared(node, plugin_name + ".xyz_goal_tolerance",
@@ -37,48 +37,48 @@ void SimpleGoalChecker::initialize(const rclcpp_lifecycle::LifecycleNode::WeakPt
                                                   rclcpp::ParameterValue(0.25));
     nav3d_util::declare_parameter_if_not_declared(node, plugin_name + ".stateful", rclcpp::ParameterValue(true));
 
-    node->get_parameter(plugin_name + ".xyz_goal_tolerance", xyz_goal_tolerance_);
-    node->get_parameter(plugin_name + ".yaw_goal_tolerance", yaw_goal_tolerance_);
-    node->get_parameter(plugin_name + ".stateful", stateful_);
+    node->get_parameter(plugin_name + ".xyz_goal_tolerance", m_xyz_goal_tolerance);
+    node->get_parameter(plugin_name + ".yaw_goal_tolerance", m_yaw_goal_tolerance);
+    node->get_parameter(plugin_name + ".stateful", m_stateful);
 
-    xyz_goal_tolerance_sq_ = xyz_goal_tolerance_ * xyz_goal_tolerance_;
+    m_xyz_goal_tolerance_sq = m_xyz_goal_tolerance * m_xyz_goal_tolerance;
 
-    dyn_params_handler_ =
+    m_dyn_params_handler =
         node->add_on_set_parameters_callback(std::bind(&SimpleGoalChecker::dynamicParametersCallback, this, _1));
 }
 
-void SimpleGoalChecker::reset() { check_xyz_ = true; }
+void SimpleGoalChecker::reset() { m_check_xyz = true; }
 
 bool SimpleGoalChecker::isGoalReached(const geometry_msgs::msg::Pose& query_pose,
                                       const geometry_msgs::msg::Pose& goal_pose, const geometry_msgs::msg::Twist&) {
-    if (check_xyz_) {
+    if (m_check_xyz) {
         const double dx = query_pose.position.x - goal_pose.position.x;
         const double dy = query_pose.position.y - goal_pose.position.y;
         const double dz = query_pose.position.z - goal_pose.position.z;
 
-        if (dx * dx + dy * dy + dz * dz > xyz_goal_tolerance_sq_) {
+        if (dx * dx + dy * dy + dz * dz > m_xyz_goal_tolerance_sq) {
             return false;
         }
 
-        if (stateful_) {
-            check_xyz_ = false;
+        if (m_stateful) {
+            m_check_xyz = false;
         }
     }
 
     const double dyaw =
         angles::shortest_angular_distance(tf2::getYaw(query_pose.orientation), tf2::getYaw(goal_pose.orientation));
 
-    return std::fabs(dyaw) <= yaw_goal_tolerance_;
+    return std::fabs(dyaw) <= m_yaw_goal_tolerance;
 }
 
 bool SimpleGoalChecker::getTolerances(geometry_msgs::msg::Pose& pose_tolerance,
                                       geometry_msgs::msg::Twist& vel_tolerance) {
     const double invalid_field = std::numeric_limits<double>::lowest();
 
-    pose_tolerance.position.x = xyz_goal_tolerance_;
-    pose_tolerance.position.y = xyz_goal_tolerance_;
-    pose_tolerance.position.z = xyz_goal_tolerance_;
-    pose_tolerance.orientation = nav3d_util::geometry_utils::orientationAroundZAxis(yaw_goal_tolerance_);
+    pose_tolerance.position.x = m_xyz_goal_tolerance;
+    pose_tolerance.position.y = m_xyz_goal_tolerance;
+    pose_tolerance.position.z = m_xyz_goal_tolerance;
+    pose_tolerance.orientation = nav3d_util::geometry_utils::orientationAroundZAxis(m_yaw_goal_tolerance);
 
     vel_tolerance.linear.x = invalid_field;
     vel_tolerance.linear.y = invalid_field;
@@ -99,20 +99,20 @@ SimpleGoalChecker::dynamicParametersCallback(std::vector<rclcpp::Parameter> para
         const auto& param_type = parameter.get_type();
         const auto& param_name = parameter.get_name();
 
-        if (param_name.find(plugin_name_ + ".") != 0) {
+        if (param_name.find(m_plugin_name + ".") != 0) {
             continue;
         }
 
         if (param_type == ParameterType::PARAMETER_DOUBLE) {
-            if (param_name == plugin_name_ + ".xyz_goal_tolerance") {
-                xyz_goal_tolerance_ = parameter.as_double();
-                xyz_goal_tolerance_sq_ = xyz_goal_tolerance_ * xyz_goal_tolerance_;
-            } else if (param_name == plugin_name_ + ".yaw_goal_tolerance") {
-                yaw_goal_tolerance_ = parameter.as_double();
+            if (param_name == m_plugin_name + ".xyz_goal_tolerance") {
+                m_xyz_goal_tolerance = parameter.as_double();
+                m_xyz_goal_tolerance_sq = m_xyz_goal_tolerance * m_xyz_goal_tolerance;
+            } else if (param_name == m_plugin_name + ".yaw_goal_tolerance") {
+                m_yaw_goal_tolerance = parameter.as_double();
             }
         } else if (param_type == ParameterType::PARAMETER_BOOL) {
-            if (param_name == plugin_name_ + ".stateful") {
-                stateful_ = parameter.as_bool();
+            if (param_name == m_plugin_name + ".stateful") {
+                m_stateful = parameter.as_bool();
             }
         }
     }

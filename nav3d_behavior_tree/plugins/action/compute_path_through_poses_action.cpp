@@ -12,16 +12,16 @@ ComputePathThroughPosesAction::ComputePathThroughPosesAction(const std::string& 
     : BtActionNode<nav3d_msgs::action::ComputePathThroughPoses>(xml_tag_name, action_name, conf) {}
 
 void ComputePathThroughPosesAction::on_tick() {
-    getInput("goals", goal_.goals);
-    getInput("planner_id", goal_.planner_id);
-    goal_.use_start = false;
-    if (getInput("start", goal_.start)) {
-        goal_.use_start = true;
+    getInput("goals", m_goal.goals);
+    getInput("planner_id", m_goal.planner_id);
+    m_goal.use_start = false;
+    if (getInput("start", m_goal.start)) {
+        m_goal.use_start = true;
     }
 }
 
 BT::NodeStatus ComputePathThroughPosesAction::on_success() {
-    setOutput("path", result_.result->path);
+    setOutput("path", m_result.result->path);
     setOutput("error_code_id", ActionResult::NONE);
     setOutput("error_msg", "");
     return BT::NodeStatus::SUCCESS;
@@ -30,8 +30,8 @@ BT::NodeStatus ComputePathThroughPosesAction::on_success() {
 BT::NodeStatus ComputePathThroughPosesAction::on_aborted() {
     nav_msgs::msg::Path empty_path;
     setOutput("path", empty_path);
-    setOutput("error_code_id", result_.result->error_code);
-    setOutput("error_msg", result_.result->error_msg);
+    setOutput("error_code_id", m_result.result->error_code);
+    setOutput("error_msg", m_result.result->error_msg);
     return BT::NodeStatus::FAILURE;
 }
 

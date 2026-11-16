@@ -5,25 +5,26 @@
 
 namespace nav3d_util {
 
-NodeThread::NodeThread(rclcpp::node_interfaces::NodeBaseInterface::SharedPtr node_base) : node_(std::move(node_base)) {
-    executor_ = std::make_shared<rclcpp::executors::SingleThreadedExecutor>();
-    thread_ = std::make_unique<std::thread>([this]() {
-        executor_->add_node(node_);
-        executor_->spin();
-        executor_->remove_node(node_);
+NodeThread::NodeThread(rclcpp::node_interfaces::NodeBaseInterface::SharedPtr node_base) : m_node(std::move(node_base)) {
+    m_executor = std::make_shared<rclcpp::executors::SingleThreadedExecutor>();
+    m_thread = std::make_unique<std::thread>([this]() {
+        m_executor->add_node(m_node);
+        m_executor->spin();
+        m_executor->remove_node(m_node);
     });
 }
 
-NodeThread::NodeThread(rclcpp::executors::SingleThreadedExecutor::SharedPtr executor) : executor_(std::move(executor)) {
-    thread_ = std::make_unique<std::thread>([this]() { executor_->spin(); });
+NodeThread::NodeThread(rclcpp::executors::SingleThreadedExecutor::SharedPtr executor)
+    : m_executor(std::move(executor)) {
+    m_thread = std::make_unique<std::thread>([this]() { m_executor->spin(); });
 }
 
 NodeThread::~NodeThread() {
-    if (executor_) {
-        executor_->cancel();
+    if (m_executor) {
+        m_executor->cancel();
     }
-    if (thread_ && thread_->joinable()) {
-        thread_->join();
+    if (m_thread && m_thread->joinable()) {
+        m_thread->join();
     }
 }
 

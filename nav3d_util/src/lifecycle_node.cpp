@@ -35,10 +35,10 @@ LifecycleNode::~LifecycleNode() {
 
     runCleanups();
 
-    if (rcl_preshutdown_cb_handle_) {
+    if (m_rcl_preshutdown_cb_handle) {
         auto context = get_node_base_interface()->get_context();
-        context->remove_pre_shutdown_callback(*rcl_preshutdown_cb_handle_);
-        rcl_preshutdown_cb_handle_.reset();
+        context->remove_pre_shutdown_callback(*m_rcl_preshutdown_cb_handle);
+        m_rcl_preshutdown_cb_handle.reset();
     }
 }
 
@@ -49,17 +49,17 @@ void LifecycleNode::createBond() {
 
     RCLCPP_INFO(get_logger(), "Creating bond (%s) to lifecycle manager.", get_name());
 
-    bond_ = std::make_unique<bond::Bond>(std::string("bond"), get_name(), shared_from_this());
+    m_bond = std::make_unique<bond::Bond>(std::string("bond"), get_name(), shared_from_this());
 
-    bond_->setHeartbeatPeriod(bond_heartbeat_period);
-    bond_->setHeartbeatTimeout(4.0);
-    bond_->start();
+    m_bond->setHeartbeatPeriod(bond_heartbeat_period);
+    m_bond->setHeartbeatTimeout(4.0);
+    m_bond->start();
 }
 
 void LifecycleNode::autostart() {
     using lifecycle_msgs::msg::State;
-    autostart_timer_ = create_wall_timer(0s, [this]() -> void {
-        autostart_timer_->cancel();
+    m_autostart_timer = create_wall_timer(0s, [this]() -> void {
+        m_autostart_timer->cancel();
         RCLCPP_INFO(get_logger(), "Auto-starting node: %s", get_name());
         if (configure().id() != State::PRIMARY_STATE_INACTIVE) {
             RCLCPP_ERROR(get_logger(), "Auto-starting node %s failed to configure!", get_name());
@@ -91,7 +91,7 @@ void LifecycleNode::on_rcl_preshutdown() {
 void LifecycleNode::register_rcl_preshutdown_callback() {
     auto context = get_node_base_interface()->get_context();
 
-    rcl_preshutdown_cb_handle_ = std::make_unique<rclcpp::PreShutdownCallbackHandle>(
+    m_rcl_preshutdown_cb_handle = std::make_unique<rclcpp::PreShutdownCallbackHandle>(
         context->add_pre_shutdown_callback(std::bind(&LifecycleNode::on_rcl_preshutdown, this)));
 }
 
@@ -101,7 +101,7 @@ void LifecycleNode::destroyBond() {
     }
 
     RCLCPP_INFO(get_logger(), "Destroying bond (%s) to lifecycle manager.", get_name());
-    bond_.reset();
+    m_bond.reset();
 }
 
 void LifecycleNode::printLifecycleNodeNotification() {

@@ -35,7 +35,7 @@ class SpinAction : public BtActionNode<nav3d_msgs::action::Spin> {
     BT::NodeStatus on_cancelled() override;
 
   private:
-    bool is_recovery_;
+    bool m_is_recovery;
 };
 
 } // namespace nav3d_behavior_tree
