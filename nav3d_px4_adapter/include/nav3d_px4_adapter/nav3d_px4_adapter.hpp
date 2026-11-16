@@ -2,11 +2,10 @@
 
 #include "nav3d_px4_adapter/vio_odometry_bridge.hpp"
 
-#include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <geometry_msgs/msg/pose.hpp>
-#include <geometry_msgs/msg/twist.hpp>
 #include <limits>
 #include <memory>
 #include <nav3d_msgs/msg/trajectory_point.hpp>
@@ -38,11 +37,6 @@ class Nav3dPx4Adapter final : public rclcpp::Node {
         double z{0.0};
     };
 
-    struct EnuSetpoint {
-        geometry_msgs::msg::Pose pose;
-        geometry_msgs::msg::Twist twist;
-    };
-
     void odomCallback(const nav_msgs::msg::Odometry::SharedPtr msg);
     void vehicleStatusCallback(const px4_msgs::msg::VehicleStatus::SharedPtr msg);
     void vehicleLandDetectedCallback(const px4_msgs::msg::VehicleLandDetected::SharedPtr msg);
@@ -63,10 +57,8 @@ class Nav3dPx4Adapter final : public rclcpp::Node {
     void disarm();
     void engageOffboardMode();
 
-    void publishTakeoffSetpoint();
     void publishHoverSetpoint();
-
-    bool isTakeoffComplete();
+    void resetControlSession();
 
     void fillPositionVelocityFields(px4_msgs::msg::TrajectorySetpoint& msg);
 
@@ -88,6 +80,7 @@ class Nav3dPx4Adapter final : public rclcpp::Node {
     rclcpp::TimerBase::SharedPtr m_vehicle_state_timer;
 
     nav_msgs::msg::Odometry::SharedPtr m_current_odom;
+    std::optional<std::chrono::steady_clock::time_point> m_odom_received_at;
     px4_msgs::msg::VehicleLocalPosition::SharedPtr m_current_local_pos;
     px4_msgs::msg::VehicleStatus m_vehicle_status{};
     std::optional<px4_msgs::msg::VehicleLandDetected> m_vehicle_land_detected;
@@ -97,27 +90,21 @@ class Nav3dPx4Adapter final : public rclcpp::Node {
     double m_vehicle_status_timeout_s{2.0};
     double m_vehicle_land_detected_timeout_s{2.0};
     double m_vehicle_state_rate_hz{2.0};
+    double m_odom_timeout_s{1.0};
 
     Offset m_odom_to_px4_offset{};
     double m_offset_alpha{0.01};
 
     std::shared_ptr<px4_msgs::msg::TrajectorySetpoint> m_current_waypoint_ned;
-    std::optional<EnuSetpoint> m_last_valid_setpoint_enu;
-    rclcpp::Time m_last_waypoint_time{rclcpp::Time(0, 0, RCL_ROS_TIME)};
+    std::optional<px4_msgs::msg::TrajectorySetpoint> m_hover_setpoint_ned;
+    std::optional<std::chrono::steady_clock::time_point> m_last_waypoint_received_at;
     double m_waypoint_timeout_s{1.0};
 
-    std::optional<EnuSetpoint> m_takeoff_start_enu;
-    std::optional<double> m_takeoff_target_altitude;
-    bool m_takeoff_completed{false};
-    double m_takeoff_altitude{1.0};
-    double m_altitude_tolerance{0.1};
-
-    std::atomic<uint64_t> m_offboard_setpoint_counter{0};
+    uint64_t m_offboard_setpoint_counter{0};
     double m_control_rate_hz{50.0};
     double m_offboard_warmup_s{1.0};
     double m_offboard_command_retry_s{1.0};
-    bool m_offboard_command_sent{false};
-    rclcpp::Time m_last_offboard_command_time{rclcpp::Time(0, 0, RCL_ROS_TIME)};
+    std::optional<std::chrono::steady_clock::time_point> m_last_offboard_command_at;
 
     std::string m_odom_topic{"/odom"};
     std::string m_control_frame{"odom"};

@@ -38,7 +38,6 @@ nav3d_px4_adapter:
     vehicle_state_topic: "uav/state"
     waypoint_topic: "uav/waypoint"
     waypoint_timeout_s: 1.0
+    odom_timeout_s: 1.0
     offboard_warmup_s: 1.0
     offboard_command_retry_s: 1.0
-    takeoff_altitude: 1.0
-    altitude_tolerance: 0.1

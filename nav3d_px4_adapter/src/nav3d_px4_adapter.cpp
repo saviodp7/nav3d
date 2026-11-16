@@ -18,6 +18,42 @@ static rclcpp::QoS px4Qos() {
         .history(RMW_QOS_POLICY_HISTORY_KEEP_LAST);
 }
 
+static bool fitsPx4Float(double value) {
+    return std::isfinite(value) && std::fabs(value) <= std::numeric_limits<float>::max();
+}
+
+static bool isFiniteVector(const geometry_msgs::msg::Vector3& vector) {
+    return fitsPx4Float(vector.x) && fitsPx4Float(vector.y) && fitsPx4Float(vector.z);
+}
+
+static bool isValidPose(const geometry_msgs::msg::Pose& pose) {
+    const auto& position = pose.position;
+    const auto& orientation = pose.orientation;
+    const double quaternion_norm_squared = orientation.x * orientation.x + orientation.y * orientation.y +
+                                           orientation.z * orientation.z + orientation.w * orientation.w;
+    if (!fitsPx4Float(position.x) || !fitsPx4Float(position.y) || !fitsPx4Float(position.z) ||
+        !std::isfinite(orientation.x) || !std::isfinite(orientation.y) || !std::isfinite(orientation.z) ||
+        !std::isfinite(orientation.w) || !std::isfinite(quaternion_norm_squared) || quaternion_norm_squared <= 1e-12) {
+        return false;
+    }
+    return true;
+}
+
+static bool isValidWaypoint(const nav3d_msgs::msg::TrajectoryPoint& waypoint) {
+    if (!isValidPose(waypoint.pose)) {
+        return false;
+    }
+    if (waypoint.velocity_valid &&
+        (!isFiniteVector(waypoint.velocity.linear) || !isFiniteVector(waypoint.velocity.angular))) {
+        return false;
+    }
+    if (waypoint.acceleration_valid &&
+        (!isFiniteVector(waypoint.acceleration.linear) || !isFiniteVector(waypoint.acceleration.angular))) {
+        return false;
+    }
+    return true;
+}
+
 Nav3dPx4Adapter::Nav3dPx4Adapter(const rclcpp::NodeOptions& options)
     : rclcpp::Node("nav3d_px4_adapter", options), m_logger(get_logger()) {
     m_control_rate_hz = declare_parameter<double>("control_rate_hz", 50.0);
@@ -25,12 +61,10 @@ Nav3dPx4Adapter::Nav3dPx4Adapter(const rclcpp::NodeOptions& options)
     m_vehicle_status_timeout_s = declare_parameter<double>("vehicle_status_timeout_s", 2.0);
     m_vehicle_land_detected_timeout_s = declare_parameter<double>("vehicle_land_detected_timeout_s", 2.0);
     m_waypoint_timeout_s = declare_parameter<double>("waypoint_timeout_s", 1.0);
+    m_odom_timeout_s = declare_parameter<double>("odom_timeout_s", 1.0);
     m_offboard_warmup_s = declare_parameter<double>("offboard_warmup_s", 1.0);
     m_offboard_command_retry_s = declare_parameter<double>("offboard_command_retry_s", 1.0);
     m_offset_alpha = declare_parameter<double>("offset_alpha", 0.01);
-
-    m_takeoff_altitude = declare_parameter<double>("takeoff_altitude", 1.0);
-    m_altitude_tolerance = declare_parameter<double>("altitude_tolerance", 0.1);
 
     m_odom_topic = declare_parameter<std::string>("odom_topic", m_odom_topic);
     m_control_frame = declare_parameter<std::string>("control_frame", m_control_frame);
@@ -44,6 +78,13 @@ Nav3dPx4Adapter::Nav3dPx4Adapter(const rclcpp::NodeOptions& options)
         !std::isfinite(m_vehicle_status_timeout_s) || m_vehicle_status_timeout_s <= 0.0 ||
         !std::isfinite(m_vehicle_land_detected_timeout_s) || m_vehicle_land_detected_timeout_s <= 0.0) {
         throw std::invalid_argument("Vehicle state rate and timeouts must be finite and positive");
+    }
+    if (!std::isfinite(m_control_rate_hz) || m_control_rate_hz <= 0.0 || !std::isfinite(m_waypoint_timeout_s) ||
+        m_waypoint_timeout_s <= 0.0 || !std::isfinite(m_odom_timeout_s) || m_odom_timeout_s <= 0.0 ||
+        !std::isfinite(m_offboard_warmup_s) || m_offboard_warmup_s < 0.0 ||
+        !std::isfinite(m_offboard_command_retry_s) || m_offboard_command_retry_s <= 0.0) {
+        throw std::invalid_argument(
+            "Control rate and timeouts must be finite and positive; warmup must be nonnegative");
     }
 
     m_fmu_in_offboard_control_mode =
@@ -116,10 +157,14 @@ void Nav3dPx4Adapter::vehicleStatusCallback(const px4_msgs::msg::VehicleStatus::
 }
 
 void Nav3dPx4Adapter::vehicleLandDetectedCallback(const px4_msgs::msg::VehicleLandDetected::SharedPtr msg) {
+    const bool just_landed = m_vehicle_land_detected && !m_vehicle_land_detected->landed && msg->landed;
     m_vehicle_land_detected = *msg;
     m_vehicle_land_detected_received_at = std::chrono::steady_clock::now();
     m_vehicle_state.ground_state =
         msg->landed ? nav3d_msgs::msg::VehicleState::ON_GROUND : nav3d_msgs::msg::VehicleState::IN_AIR;
+    if (just_landed) {
+        resetControlSession();
+    }
 }
 
 void Nav3dPx4Adapter::publishVehicleState() {
@@ -146,13 +191,22 @@ void Nav3dPx4Adapter::publishVehicleState() {
 }
 
 void Nav3dPx4Adapter::odomCallback(const nav_msgs::msg::Odometry::SharedPtr msg) {
+    if (!isValidPose(msg->pose.pose)) {
+        RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000, "Ignoring odometry with invalid pose");
+        return;
+    }
     m_current_odom = msg;
+    m_odom_received_at = std::chrono::steady_clock::now();
     m_odometry_bridge->publishOdometry(msg);
     updateOffset();
 }
 
 void Nav3dPx4Adapter::updateOffset() {
     if (!m_current_odom || !m_current_local_pos) {
+        return;
+    }
+    if (!std::isfinite(m_current_local_pos->x) || !std::isfinite(m_current_local_pos->y) ||
+        !std::isfinite(m_current_local_pos->z)) {
         return;
     }
 
@@ -182,6 +236,7 @@ geometry_msgs::msg::Pose Nav3dPx4Adapter::enuToNedPose(const geometry_msgs::msg:
 
     tf2::Quaternion enu_q;
     tf2::fromMsg(enu_pose.orientation, enu_q);
+    enu_q.normalize();
 
     double r, p, y;
     tf2::Matrix3x3(enu_q).getRPY(r, p, y);
@@ -216,10 +271,13 @@ void Nav3dPx4Adapter::waypointCallback(const nav3d_msgs::msg::TrajectoryPoint::S
                              msg->header.frame_id.c_str(), m_control_frame.c_str());
         return;
     }
+    if (!isValidWaypoint(*msg)) {
+        RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000, "Ignoring waypoint with nonfinite or invalid fields");
+        return;
+    }
 
-    m_last_valid_setpoint_enu =
-        EnuSetpoint{msg->pose, msg->velocity_valid ? msg->velocity : geometry_msgs::msg::Twist{}};
-    m_last_waypoint_time = get_clock()->now();
+    m_last_waypoint_received_at = std::chrono::steady_clock::now();
+    m_hover_setpoint_ned.reset();
 
     auto ned_pose = enuToNedPose(msg->pose);
     ned_pose.position.x += m_odom_to_px4_offset.x;
@@ -292,140 +350,109 @@ void Nav3dPx4Adapter::engageOffboardMode() {
     publishVehicleCommand(px4_msgs::msg::VehicleCommand::VEHICLE_CMD_DO_SET_MODE, 1.0f, 6.0f);
 }
 
-void Nav3dPx4Adapter::publishTakeoffSetpoint() {
-    if (!m_current_odom) {
-        return;
-    }
-
-    if (!m_takeoff_start_enu) {
-        m_takeoff_start_enu.emplace();
-        m_takeoff_start_enu->pose.position.x = m_current_odom->pose.pose.position.x;
-        m_takeoff_start_enu->pose.position.y = m_current_odom->pose.pose.position.y;
-        m_takeoff_start_enu->pose.position.z = m_current_odom->pose.pose.position.z;
-        m_takeoff_start_enu->pose.orientation = m_current_odom->pose.pose.orientation;
-
-        auto& q = m_takeoff_start_enu->pose.orientation;
-        const double q_norm = std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
-        if (q_norm > 1e-6) {
-            q.x /= q_norm;
-            q.y /= q_norm;
-            q.z /= q_norm;
-            q.w /= q_norm;
-        } else {
-            tf2::Quaternion identity;
-            identity.setRPY(0.0, 0.0, 0.0);
-            q = tf2::toMsg(identity);
-        }
-
-        m_takeoff_target_altitude = m_takeoff_start_enu->pose.position.z + m_takeoff_altitude;
-    }
-
-    geometry_msgs::msg::Pose enu_pose = m_takeoff_start_enu->pose;
-    enu_pose.position.z = m_takeoff_target_altitude.value();
-    m_last_valid_setpoint_enu = EnuSetpoint{enu_pose, geometry_msgs::msg::Twist{}};
-
-    auto ned_pose = enuToNedPose(enu_pose);
-    ned_pose.position.x += m_odom_to_px4_offset.x;
-    ned_pose.position.y += m_odom_to_px4_offset.y;
-    ned_pose.position.z += m_odom_to_px4_offset.z;
-
-    px4_msgs::msg::TrajectorySetpoint msg{};
-    msg.position[0] = static_cast<float>(ned_pose.position.x);
-    msg.position[1] = static_cast<float>(ned_pose.position.y);
-    msg.position[2] = static_cast<float>(ned_pose.position.z);
-
-    msg.velocity[0] = 0.0f;
-    msg.velocity[1] = 0.0f;
-    msg.velocity[2] = 0.0f;
-
-    msg.yaw = static_cast<float>(tf2::getYaw(ned_pose.orientation));
-    fillPositionVelocityFields(msg);
-
-    msg.timestamp = get_clock()->now().nanoseconds() / 1000;
-    m_traj_setpoint_pub->publish(msg);
-}
-
-bool Nav3dPx4Adapter::isTakeoffComplete() {
-    if (!m_current_odom || !m_takeoff_target_altitude) {
-        return false;
-    }
-
-    const double curr_alt = m_current_odom->pose.pose.position.z;
-    const double diff = std::fabs(curr_alt - m_takeoff_target_altitude.value());
-
-    if (diff < m_altitude_tolerance && !m_takeoff_completed) {
-        m_takeoff_completed = true;
-    }
-
-    return m_takeoff_completed;
+void Nav3dPx4Adapter::resetControlSession() {
+    m_current_waypoint_ned.reset();
+    m_last_waypoint_received_at.reset();
+    m_hover_setpoint_ned.reset();
+    m_offboard_setpoint_counter = 0;
+    m_last_offboard_command_at.reset();
 }
 
 void Nav3dPx4Adapter::publishHoverSetpoint() {
-    if (!m_last_valid_setpoint_enu) {
-        return;
+    if (!m_hover_setpoint_ned) {
+        if (!m_current_odom || !isValidPose(m_current_odom->pose.pose)) {
+            RCLCPP_ERROR_THROTTLE(get_logger(), *get_clock(), 2000, "Cannot enter hover without a valid odometry pose");
+            return;
+        }
+
+        auto ned_pose = enuToNedPose(m_current_odom->pose.pose);
+        ned_pose.position.x += m_odom_to_px4_offset.x;
+        ned_pose.position.y += m_odom_to_px4_offset.y;
+        ned_pose.position.z += m_odom_to_px4_offset.z;
+
+        m_hover_setpoint_ned.emplace();
+        m_hover_setpoint_ned->position[0] = static_cast<float>(ned_pose.position.x);
+        m_hover_setpoint_ned->position[1] = static_cast<float>(ned_pose.position.y);
+        m_hover_setpoint_ned->position[2] = static_cast<float>(ned_pose.position.z);
+        m_hover_setpoint_ned->velocity[0] = 0.0f;
+        m_hover_setpoint_ned->velocity[1] = 0.0f;
+        m_hover_setpoint_ned->velocity[2] = 0.0f;
+        m_hover_setpoint_ned->yaw = static_cast<float>(tf2::getYaw(ned_pose.orientation));
+        fillPositionVelocityFields(*m_hover_setpoint_ned);
     }
 
-    auto ned_pose = enuToNedPose(m_last_valid_setpoint_enu->pose);
-    ned_pose.position.x += m_odom_to_px4_offset.x;
-    ned_pose.position.y += m_odom_to_px4_offset.y;
-    ned_pose.position.z += m_odom_to_px4_offset.z;
-
-    px4_msgs::msg::TrajectorySetpoint msg{};
-    msg.position[0] = static_cast<float>(ned_pose.position.x);
-    msg.position[1] = static_cast<float>(ned_pose.position.y);
-    msg.position[2] = static_cast<float>(ned_pose.position.z);
-
-    msg.velocity[0] = 0.0f;
-    msg.velocity[1] = 0.0f;
-    msg.velocity[2] = 0.0f;
-
-    msg.yaw = static_cast<float>(tf2::getYaw(ned_pose.orientation));
-    fillPositionVelocityFields(msg);
-
-    msg.timestamp = get_clock()->now().nanoseconds() / 1000;
-    m_traj_setpoint_pub->publish(msg);
+    auto setpoint = *m_hover_setpoint_ned;
+    setpoint.timestamp = get_clock()->now().nanoseconds() / 1000;
+    m_traj_setpoint_pub->publish(setpoint);
 }
 
 void Nav3dPx4Adapter::timerCallback() {
-    const auto now = get_clock()->now();
+    const auto now = std::chrono::steady_clock::now();
+    const bool has_fresh_waypoint =
+        m_current_waypoint_ned && m_last_waypoint_received_at &&
+        std::chrono::duration<double>(now - *m_last_waypoint_received_at).count() < m_waypoint_timeout_s;
+    const bool land_state_fresh = m_vehicle_land_detected && m_vehicle_land_detected_received_at &&
+                                  std::chrono::duration<double>(now - *m_vehicle_land_detected_received_at).count() <
+                                      m_vehicle_land_detected_timeout_s;
+    const bool landed = land_state_fresh && m_vehicle_land_detected->landed;
+    const bool in_air = land_state_fresh && !m_vehicle_land_detected->landed;
 
-    publishOffboardControlHeartbeat();
-
-    if (!m_current_odom) {
+    if (landed && !has_fresh_waypoint) {
+        resetControlSession();
+        return;
+    }
+    if (!has_fresh_waypoint && (!in_air || m_offboard_setpoint_counter == 0)) {
         return;
     }
 
-    const bool has_fresh_waypoint =
-        m_current_waypoint_ned && (get_clock()->now() - m_last_waypoint_time).seconds() < m_waypoint_timeout_s;
-
-    if (has_fresh_waypoint) {
-        m_current_waypoint_ned->timestamp = get_clock()->now().nanoseconds() / 1000;
-        m_traj_setpoint_pub->publish(*m_current_waypoint_ned);
-    } else if (isTakeoffComplete()) {
-        publishHoverSetpoint();
-    } else {
-        publishTakeoffSetpoint();
+    const bool odom_fresh = m_current_odom && m_odom_received_at &&
+                            std::chrono::duration<double>(now - *m_odom_received_at).count() < m_odom_timeout_s;
+    if (!odom_fresh) {
+        RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000, "No fresh odometry for vehicle setpoints");
+        return;
     }
 
-    const auto warmup_count =
-        static_cast<uint64_t>(std::ceil(std::max(0.0, m_offboard_warmup_s) * std::max(1e-3, m_control_rate_hz)));
-    const uint64_t required_setpoints = std::max<uint64_t>(1, warmup_count);
+    if (has_fresh_waypoint) {
+        m_hover_setpoint_ned.reset();
+        m_current_waypoint_ned->timestamp = get_clock()->now().nanoseconds() / 1000;
+        publishOffboardControlHeartbeat();
+        m_traj_setpoint_pub->publish(*m_current_waypoint_ned);
+    } else {
+        if (!m_hover_setpoint_ned && !isValidPose(m_current_odom->pose.pose)) {
+            RCLCPP_ERROR_THROTTLE(get_logger(), *get_clock(), 2000, "Cannot enter hover without a valid odometry pose");
+            return;
+        }
+        publishOffboardControlHeartbeat();
+        publishHoverSetpoint();
+    }
 
+    ++m_offboard_setpoint_counter;
+
+    const auto warmup_count = static_cast<uint64_t>(std::ceil(m_offboard_warmup_s * m_control_rate_hz));
+    const uint64_t required_setpoints = std::max<uint64_t>(1, warmup_count);
     if (m_offboard_setpoint_counter < required_setpoints) {
-        m_offboard_setpoint_counter++;
+        return;
+    }
+
+    if (!landed || !m_vehicle_status_received_at ||
+        std::chrono::duration<double>(now - *m_vehicle_status_received_at).count() >= m_vehicle_status_timeout_s ||
+        m_vehicle_status.failsafe) {
         return;
     }
 
     const bool is_offboard = m_vehicle_status.nav_state == px4_msgs::msg::VehicleStatus::NAVIGATION_STATE_OFFBOARD;
     const bool is_armed = m_vehicle_status.arming_state == px4_msgs::msg::VehicleStatus::ARMING_STATE_ARMED;
-    const double retry_period_s = std::max(0.1, m_offboard_command_retry_s);
-    const bool retry_due = !m_offboard_command_sent || (now - m_last_offboard_command_time).seconds() >= retry_period_s;
-
-    if ((!is_offboard || !is_armed) && retry_due) {
-        engageOffboardMode();
-        arm();
-        m_offboard_command_sent = true;
-        m_last_offboard_command_time = now;
+    const bool retry_due =
+        !m_last_offboard_command_at ||
+        std::chrono::duration<double>(now - *m_last_offboard_command_at).count() >= m_offboard_command_retry_s;
+    if (retry_due && (!is_offboard || !is_armed)) {
+        if (!is_offboard) {
+            engageOffboardMode();
+        }
+        if (!is_armed) {
+            arm();
+        }
+        m_last_offboard_command_at = now;
     }
 }
 
