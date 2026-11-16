@@ -28,7 +28,7 @@ def generate_launch_description() -> LaunchDescription:
     log_level = LaunchConfiguration("log_level")
     params_file = LaunchConfiguration("params_file")
 
-    lifecycle_nodes = ["planner_server", "controller_server", "bt_navigator"]
+    lifecycle_nodes = ["planner_server", "controller_server", "behavior_server", "bt_navigator"]
     remappings = [("/tf", "tf"), ("/tf_static", "tf_static")]
 
     configured_params = ParameterFile(
@@ -98,17 +98,17 @@ def generate_launch_description() -> LaunchDescription:
                 parameters=[configured_params],
                 arguments=["--ros-args", "--log-level", log_level],
             ),
-            # Node(
-            #     package='nav3d_behaviors',
-            #     executable='behavior_server',
-            #     name='behavior_server',
-            #     output='screen',
-            #     respawn=use_respawn,
-            #     respawn_delay=2.0,
-            #     parameters=[configured_params],
-            #     arguments=['--ros-args', '--log-level', log_level],
-            #     remappings=remappings + [('cmd_vel', 'cmd_vel_nav')],
-            # ),
+            Node(
+                package="nav3d_behaviors",
+                executable="behavior_server",
+                name="behavior_server",
+                output="screen",
+                respawn=use_respawn,
+                respawn_delay=2.0,
+                parameters=[configured_params],
+                arguments=["--ros-args", "--log-level", log_level],
+                remappings=remappings,
+            ),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(os.path.join(bringup_dir, "launch", "movegroup.launch.py")),
                 launch_arguments={

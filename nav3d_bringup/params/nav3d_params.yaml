@@ -28,6 +28,10 @@ controller_server:
     slowdown_distance: 0.3
     min_speed: 0.0
 
+behavior_server:
+  ros__parameters:
+    behavior_plugins: []
+
 nav3d_px4_adapter:
   ros__parameters:
     control_rate_hz: 50.0

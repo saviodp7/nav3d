@@ -19,6 +19,7 @@
   <exec_depend>nav3d_uavs</exec_depend>
   <exec_depend>nav3d_gz_worlds</exec_depend>
   <exec_depend>nav3d_gz_bridge</exec_depend>
+  <exec_depend>nav3d_behaviors</exec_depend>
   <exec_depend>xacro</exec_depend>
 
   <test_depend>ament_lint_common</test_depend>

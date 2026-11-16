@@ -11,8 +11,6 @@ class Buffer;
 
 namespace nav3d_core {
 
-enum class CostmapInfoType { NONE = 0, LOCAL = 1, GLOBAL = 2, BOTH = 3 };
-
 class Behavior {
   public:
     using Ptr = std::shared_ptr<Behavior>;
@@ -25,8 +23,6 @@ class Behavior {
     virtual void cleanup() = 0;
     virtual void activate() = 0;
     virtual void deactivate() = 0;
-
-    virtual CostmapInfoType getResourceInfo() = 0;
 };
 
 } // namespace nav3d_core
