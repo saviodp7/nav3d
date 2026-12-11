@@ -12,7 +12,7 @@ planner_server:
 
 controller_server:
   ros__parameters:
-    controller_frequency: 50.0
+    controller_frequency: &command_rate_hz 50.0
     waypoint_topic: "uav/waypoint"
 
     global_frame: "map"
@@ -31,10 +31,27 @@ controller_server:
 behavior_server:
   ros__parameters:
     behavior_plugins: []
+    takeoff:
+      control_frame: *control_frame
+      command_rate_hz: *command_rate_hz
+      max_vertical_speed_mps: 0.5
+      max_vertical_acceleration_mps2: 0.5
+      odom_timeout_s: 1.0
+      state_timeout_s: 1.5
+      preparation_timeout_s: 8.0
+      height_tolerance_m: 0.05
+      max_horizontal_drift_m: 0.10
+      max_yaw_error_rad: 0.15
+      vertical_speed_tolerance_mps: 0.10
+      stable_duration_s: 1.0
+      liftoff_height_m: 0.05
+      liftoff_timeout_s: 10.0
+      tracking_margin_s: 10.0
+      stabilization_timeout_s: 5.0
 
 nav3d_px4_adapter:
   ros__parameters:
-    control_rate_hz: 50.0
+    control_rate_hz: *command_rate_hz
     control_frame: *control_frame
     vehicle_state_rate_hz: 2.0
     vehicle_status_timeout_s: 2.0

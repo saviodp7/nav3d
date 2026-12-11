@@ -1,0 +1,7 @@
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <Takeoff height_m="0.5"
+             error_code_id="{takeoff_error_code}"
+             error_msg="{takeoff_error_msg}"/>
+  </BehaviorTree>
+</root>

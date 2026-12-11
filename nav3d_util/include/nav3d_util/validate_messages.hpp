@@ -80,10 +80,10 @@ inline bool validateMsg(const geometry_msgs::msg::Quaternion& msg) {
         return false;
     }
 
-    constexpr double epsilon = 1e-4;
+    constexpr double EPSILON = 1e-4;
     const double norm_err = (msg.x * msg.x + msg.y * msg.y + msg.z * msg.z + msg.w * msg.w) - 1.0;
 
-    if (std::abs(norm_err) >= epsilon) {
+    if (std::abs(norm_err) >= EPSILON) {
         return false;
     }
 

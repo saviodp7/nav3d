@@ -12,6 +12,7 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(nav3d_msgs REQUIRED)
+find_package(nav3d_util REQUIRED)
 find_package(px4_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
@@ -30,6 +31,7 @@ ament_target_dependencies(
     nav3d_px4_adapter
     rclcpp
     nav3d_msgs
+    nav3d_util
     nav_msgs
     px4_msgs
     tf2
@@ -52,6 +54,7 @@ if (BUILD_TESTING)
         test_nav3d_px4_adapter
         rclcpp
         nav3d_msgs
+        nav3d_util
         nav_msgs
         px4_msgs
         tf2

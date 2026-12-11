@@ -1,4 +1,5 @@
 #include "nav3d_px4_adapter/nav3d_px4_adapter.hpp"
+#include "nav3d_util/time_utils.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -181,7 +182,7 @@ TEST(CommandStream, IdleWaypointHoverAndLanding) {
     spin_for(400ms, &waypoint);
     ASSERT_GE(setpoints.size(), 6u);
     const double mean_period =
-        std::chrono::duration<double>(setpoint_times.back() - setpoint_times.front()).count() / (setpoints.size() - 1);
+        nav3d_util::seconds_between(setpoint_times.front(), setpoint_times.back()) / (setpoints.size() - 1);
     EXPECT_GE(mean_period, 0.025);
     EXPECT_LE(mean_period, 0.07);
     EXPECT_NEAR(setpoints.back().position[1], 8.0, 0.01);

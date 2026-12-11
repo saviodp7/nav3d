@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build-and-test:
-    name: Build, package tests and takeoff
+    name: Build, package tests and system tests
     runs-on: ubuntu-24.04
     timeout-minutes: 90
 
@@ -47,7 +47,7 @@ jobs:
             nav3d-ci \
             bash /workspaces/nav3d/.github/scripts/run_package_tests.sh
 
-      - name: 3. Run takeoff integration test
+      - name: 3. Run system tests
         shell: bash
         run: |
           docker run --rm --shm-size=1g \
@@ -56,12 +56,7 @@ jobs:
             --volume "${GITHUB_WORKSPACE}:/workspaces/nav3d" \
             --workdir /workspaces/nav3d \
             nav3d-ci \
-            bash -c '
-              set -eo pipefail
-              mkdir -p log/system_tests
-              bash /workspaces/nav3d/.github/scripts/run_takeoff_test.sh \
-                2>&1 | tee log/system_tests/takeoff_test_ci.log
-            '
+            bash /workspaces/nav3d/.github/scripts/run_system_tests.sh
 
       - name: Upload build and test logs
         if: always()

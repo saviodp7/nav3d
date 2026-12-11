@@ -50,6 +50,7 @@ rosidl_generate_interfaces(
     "action/NavigateThroughPoses.action"
     "action/Wait.action"
     "action/Spin.action"
+    "action/Takeoff.action"
     "action/FollowWaypoints.action"
     "action/FollowGPSWaypoints.action"
     "action/DockRobot.action"

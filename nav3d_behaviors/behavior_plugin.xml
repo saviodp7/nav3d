@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<class_libraries>
+  <library path="nav3d_takeoff_behavior">
+    <class name="nav3d_behaviors/Takeoff" type="nav3d_behaviors::Takeoff" base_class_type="nav3d_core::Behavior">
+      <description>Take off to the requested relative height.</description>
+    </class>
+  </library>
+</class_libraries>

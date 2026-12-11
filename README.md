@@ -50,6 +50,8 @@ Nav3D is designed around four goals:
   MoveIt collision checking.
 - **Local path validity checks** that query the same 3D planning scene used by the global
   planner.
+- **Behavior Server** hosting lifecycle-managed behavior plugins, each with its own
+  action interface.
 - **Waypoint-streaming controller** that converts a geometric path into time-paced
   `nav3d_msgs/TrajectoryPoint` references.
 - **PX4 adapter** that converts ROS ENU references into PX4-compatible NED
@@ -81,6 +83,7 @@ Goal -> ComputePathToPose -> FollowPath
 | Package | Role |
 | --- | --- |
 | `nav3d_bringup` | Launch files, RViz config and runtime parameters. |
+| `nav3d_behaviors` | Behavior Server and behavior plugins. |
 | `nav3d_bt_navigator` | Behavior Tree based navigation action server. |
 | `nav3d_behavior_tree` | BT action, condition, decorator and utility nodes. |
 | `nav3d_planner` | Planner server exposing `ComputePathToPose` and path validity services. |
@@ -94,6 +97,7 @@ Goal -> ComputePathToPose -> FollowPath
 | `nav3d_common` | Shared launch and configuration utilities. |
 | `nav3d_util` | Lifecycle, action, service, TF and odometry utilities. |
 | `nav3d_msgs` | Actions, services and messages used by the stack. |
+| `nav3d_system_tests` | SITL system tests. |
 
 ## Reference Stack
 

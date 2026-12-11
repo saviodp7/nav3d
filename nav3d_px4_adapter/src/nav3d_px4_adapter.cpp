@@ -1,5 +1,7 @@
 #include "nav3d_px4_adapter/nav3d_px4_adapter.hpp"
 
+#include "nav3d_util/time_utils.hpp"
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -174,7 +176,7 @@ void Nav3dPx4Adapter::publishVehicleState() {
     state.control_state = nav3d_msgs::msg::VehicleState::CONTROL_UNKNOWN;
 
     if (!m_vehicle_status_received_at ||
-        std::chrono::duration<double>(now - *m_vehicle_status_received_at).count() >= m_vehicle_status_timeout_s) {
+        nav3d_util::seconds_between(*m_vehicle_status_received_at, now) >= m_vehicle_status_timeout_s) {
         state.arming_state = nav3d_msgs::msg::VehicleState::ARMING_UNKNOWN;
         state.failsafe_state = nav3d_msgs::msg::VehicleState::FAILSAFE_UNKNOWN;
     } else if (m_vehicle_status.nav_state == px4_msgs::msg::VehicleStatus::NAVIGATION_STATE_OFFBOARD) {
@@ -182,8 +184,7 @@ void Nav3dPx4Adapter::publishVehicleState() {
     }
 
     if (!m_vehicle_land_detected_received_at ||
-        std::chrono::duration<double>(now - *m_vehicle_land_detected_received_at).count() >=
-            m_vehicle_land_detected_timeout_s) {
+        nav3d_util::seconds_between(*m_vehicle_land_detected_received_at, now) >= m_vehicle_land_detected_timeout_s) {
         state.ground_state = nav3d_msgs::msg::VehicleState::GROUND_UNKNOWN;
     }
 
@@ -390,10 +391,10 @@ void Nav3dPx4Adapter::timerCallback() {
     const auto now = std::chrono::steady_clock::now();
     const bool has_fresh_waypoint =
         m_current_waypoint_ned && m_last_waypoint_received_at &&
-        std::chrono::duration<double>(now - *m_last_waypoint_received_at).count() < m_waypoint_timeout_s;
-    const bool land_state_fresh = m_vehicle_land_detected && m_vehicle_land_detected_received_at &&
-                                  std::chrono::duration<double>(now - *m_vehicle_land_detected_received_at).count() <
-                                      m_vehicle_land_detected_timeout_s;
+        nav3d_util::seconds_between(*m_last_waypoint_received_at, now) < m_waypoint_timeout_s;
+    const bool land_state_fresh =
+        m_vehicle_land_detected && m_vehicle_land_detected_received_at &&
+        nav3d_util::seconds_between(*m_vehicle_land_detected_received_at, now) < m_vehicle_land_detected_timeout_s;
     const bool landed = land_state_fresh && m_vehicle_land_detected->landed;
     const bool in_air = land_state_fresh && !m_vehicle_land_detected->landed;
 
@@ -406,7 +407,7 @@ void Nav3dPx4Adapter::timerCallback() {
     }
 
     const bool odom_fresh = m_current_odom && m_odom_received_at &&
-                            std::chrono::duration<double>(now - *m_odom_received_at).count() < m_odom_timeout_s;
+                            nav3d_util::seconds_between(*m_odom_received_at, now) < m_odom_timeout_s;
     if (!odom_fresh) {
         RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000, "No fresh odometry for vehicle setpoints");
         return;
@@ -435,16 +436,15 @@ void Nav3dPx4Adapter::timerCallback() {
     }
 
     if (!landed || !m_vehicle_status_received_at ||
-        std::chrono::duration<double>(now - *m_vehicle_status_received_at).count() >= m_vehicle_status_timeout_s ||
+        nav3d_util::seconds_between(*m_vehicle_status_received_at, now) >= m_vehicle_status_timeout_s ||
         m_vehicle_status.failsafe) {
         return;
     }
 
     const bool is_offboard = m_vehicle_status.nav_state == px4_msgs::msg::VehicleStatus::NAVIGATION_STATE_OFFBOARD;
     const bool is_armed = m_vehicle_status.arming_state == px4_msgs::msg::VehicleStatus::ARMING_STATE_ARMED;
-    const bool retry_due =
-        !m_last_offboard_command_at ||
-        std::chrono::duration<double>(now - *m_last_offboard_command_at).count() >= m_offboard_command_retry_s;
+    const bool retry_due = !m_last_offboard_command_at ||
+                           nav3d_util::seconds_between(*m_last_offboard_command_at, now) >= m_offboard_command_retry_s;
     if (retry_due && (!is_offboard || !is_armed)) {
         if (!is_offboard) {
             engageOffboardMode();

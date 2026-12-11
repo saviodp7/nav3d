@@ -89,6 +89,7 @@ def generate_launch_description() -> LaunchDescription:
     ld.add_action(DeclareLaunchArgument("gui", default_value="true"))
     ld.add_action(DeclareLaunchArgument("use_px4", default_value="true"))
     ld.add_action(DeclareLaunchArgument("use_rviz", default_value=str(default_use_rviz).lower()))
+    ld.add_action(DeclareLaunchArgument("navigation_params_file", default_value=params_file))
     ld.add_action(OpaqueFunction(function=_validate_simulation_arguments, condition=IfCondition(use_simulation)))
 
     # === SIMULATION LAYER ===
@@ -183,7 +184,7 @@ def generate_launch_description() -> LaunchDescription:
             "namespace": namespace,
             "robot_name": robot_name,
             "use_sim_time": use_sim_time,
-            # "params_file": params_file,
+            "params_file": LaunchConfiguration("navigation_params_file"),
         }.items(),
     )
     ld.add_action(start_navigation_cmd)

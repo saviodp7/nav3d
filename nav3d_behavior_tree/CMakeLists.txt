@@ -60,35 +60,20 @@ list(APPEND plugin_libs nav3d_wait_cancel_bt_node)
 add_library(nav3d_spin_cancel_bt_node SHARED plugins/action/spin_cancel_node.cpp)
 list(APPEND plugin_libs nav3d_spin_cancel_bt_node)
 
-add_library(nav3d_back_up_cancel_bt_node SHARED plugins/action/back_up_cancel_node.cpp)
-list(APPEND plugin_libs nav3d_back_up_cancel_bt_node)
-
-add_library(nav3d_assisted_teleop_cancel_bt_node SHARED plugins/action/assisted_teleop_cancel_node.cpp)
-list(APPEND plugin_libs nav3d_assisted_teleop_cancel_bt_node)
-
-add_library(nav3d_drive_on_heading_cancel_bt_node SHARED plugins/action/drive_on_heading_cancel_node.cpp)
-list(APPEND plugin_libs nav3d_drive_on_heading_cancel_bt_node)
-
 add_library(nav3d_smooth_path_action_bt_node SHARED plugins/action/smooth_path_action.cpp)
 list(APPEND plugin_libs nav3d_smooth_path_action_bt_node)
 
 add_library(nav3d_follow_path_action_bt_node SHARED plugins/action/follow_path_action.cpp)
 list(APPEND plugin_libs nav3d_follow_path_action_bt_node)
 
-add_library(nav3d_back_up_action_bt_node SHARED plugins/action/back_up_action.cpp)
-list(APPEND plugin_libs nav3d_back_up_action_bt_node)
-
-add_library(nav3d_drive_on_heading_bt_node SHARED plugins/action/drive_on_heading_action.cpp)
-list(APPEND plugin_libs nav3d_drive_on_heading_bt_node)
-
 add_library(nav3d_spin_action_bt_node SHARED plugins/action/spin_action.cpp)
 list(APPEND plugin_libs nav3d_spin_action_bt_node)
 
+add_library(nav3d_takeoff_action_bt_node SHARED plugins/action/takeoff_action.cpp)
+list(APPEND plugin_libs nav3d_takeoff_action_bt_node)
+
 add_library(nav3d_wait_action_bt_node SHARED plugins/action/wait_action.cpp)
 list(APPEND plugin_libs nav3d_wait_action_bt_node)
-
-add_library(nav3d_assisted_teleop_action_bt_node SHARED plugins/action/assisted_teleop_action.cpp)
-list(APPEND plugin_libs nav3d_assisted_teleop_action_bt_node)
 
 add_library(nav3d_is_stuck_condition_bt_node SHARED plugins/condition/is_stuck_condition.cpp)
 list(APPEND plugin_libs nav3d_is_stuck_condition_bt_node)

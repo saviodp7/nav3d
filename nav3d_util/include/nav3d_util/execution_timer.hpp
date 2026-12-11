@@ -1,5 +1,7 @@
 #pragma once
 
+#include "nav3d_util/time_utils.hpp"
+
 #include <chrono>
 
 namespace nav3d_util {
@@ -13,9 +15,7 @@ class ExecutionTimer {
 
     [[nodiscard]] nanoseconds elapsed_time() const noexcept { return m_end - m_start; }
 
-    [[nodiscard]] double elapsed_time_in_seconds() const noexcept {
-        return std::chrono::duration<double>(m_end - m_start).count();
-    }
+    [[nodiscard]] double elapsed_time_in_seconds() const noexcept { return seconds_between(m_start, m_end); }
 
   private:
     Clock::time_point m_start{};

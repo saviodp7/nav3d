@@ -1,0 +1,22 @@
+# Height above the vehicle's odometry position when the goal is accepted, in meters.
+float32 height_m
+---
+uint16 NONE=0
+uint16 UNKNOWN=750
+uint16 STABILIZATION_TIMEOUT=751
+uint16 INVALID_HEIGHT=752
+uint16 VEHICLE_NOT_LANDED=753
+uint16 STATE_UNAVAILABLE=754
+uint16 FAILSAFE_ACTIVE=755
+uint16 PREPARATION_TIMEOUT=756
+uint16 CONTROL_LOST=757
+uint16 LIFTOFF_TIMEOUT=758
+uint16 ASCENT_TIMEOUT=759
+uint16 TIMEOUT=760
+
+builtin_interfaces/Duration total_elapsed_time
+uint16 error_code
+string error_msg
+---
+# Height climbed relative to the odometry position captured at goal acceptance, in meters.
+float32 height_reached_m

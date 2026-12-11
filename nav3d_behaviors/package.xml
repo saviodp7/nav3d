@@ -11,11 +11,15 @@
 
   <depend>nav3d_common</depend>
   <depend>nav3d_core</depend>
+  <depend>nav3d_msgs</depend>
   <depend>nav3d_util</depend>
+  <depend>nav_msgs</depend>
   <depend>pluginlib</depend>
   <depend>rclcpp</depend>
+  <depend>rclcpp_action</depend>
   <depend>rclcpp_components</depend>
   <depend>rclcpp_lifecycle</depend>
+  <depend>tf2</depend>
   <depend>tf2_ros</depend>
 
   <export>
