@@ -27,11 +27,24 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build and load the CI Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: nav3d_ci
+          tags: nav3d-ci
+          load: true
+          cache-from: type=gha,scope=nav3d-ci
+          cache-to: type=gha,scope=nav3d-ci,mode=min,ignore-error=true
+
       - name: 1. Build PX4 and Nav3D
         shell: bash
         run: |
           set -euo pipefail
-          docker build --tag nav3d-ci --file docker/Dockerfile .
           docker run --rm --shm-size=1g \
             --volume "${GITHUB_WORKSPACE}:/workspaces/nav3d" \
             --workdir /workspaces/nav3d \

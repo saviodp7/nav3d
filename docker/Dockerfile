@@ -1,4 +1,4 @@
-FROM px4io/px4-dev:v1.16.2
+FROM px4io/px4-dev:v1.16.2 AS nav3d_base
 
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=en_US.UTF-8 \
@@ -106,3 +106,20 @@ COPY .devcontainer/zshrc /root/.zshrc
 RUN git config --global --add safe.directory '*'
 
 CMD ["bash"]
+
+FROM nav3d_base AS nav3d_ci
+
+ENV NAV3D_PX4_MSGS_PREFIX=/opt/nav3d/px4_msgs
+
+COPY .github/dependencies.repos /tmp/nav3d-ci-dependencies.repos
+RUN bash -eo pipefail -c '\
+    source "/opt/ros/${ROS_DISTRO}/setup.bash"; \
+    mkdir -p /tmp/nav3d-ci-deps/src; \
+    cd /tmp/nav3d-ci-deps; \
+    vcs import src < /tmp/nav3d-ci-dependencies.repos; \
+    colcon build --base-paths src --packages-select px4_msgs \
+        --merge-install --install-base "${NAV3D_PX4_MSGS_PREFIX}" \
+        --cmake-args -DBUILD_TESTING=OFF; \
+    rm -rf /tmp/nav3d-ci-deps /tmp/nav3d-ci-dependencies.repos'
+
+FROM nav3d_base AS nav3d_devcontainer
