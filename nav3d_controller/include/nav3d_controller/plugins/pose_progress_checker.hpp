@@ -23,7 +23,7 @@ class PoseProgressChecker : public SimpleProgressChecker {
 
     static double poseAngleDistance(const geometry_msgs::msg::Pose2D& a, const geometry_msgs::msg::Pose2D& b);
 
-    double m_required_movement_angle{0.0};
+    double m_required_movement_angle_rad{0.0};
 
     rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr m_dyn_params_handler;
     std::string m_plugin_name;

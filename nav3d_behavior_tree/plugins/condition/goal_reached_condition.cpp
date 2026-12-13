@@ -20,8 +20,8 @@ GoalReachedCondition::~GoalReachedCondition() { cleanup(); }
 void GoalReachedCondition::initialize() {
     m_node = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
 
-    nav3d_util::declare_parameter_if_not_declared(m_node, "goal_reached_tol", rclcpp::ParameterValue(0.25));
-    m_node->get_parameter_or<double>("goal_reached_tol", m_goal_reached_tol, 0.25);
+    nav3d_util::declare_parameter_if_not_declared(m_node, "goal_reached_tolerance_m", rclcpp::ParameterValue(0.25));
+    m_node->get_parameter_or<double>("goal_reached_tolerance_m", m_goal_reached_tolerance_m, 0.25);
 
     m_tf = config().blackboard->get<std::shared_ptr<tf2_ros::Buffer>>("tf_buffer");
     m_node->get_parameter("transform_tolerance", m_transform_tolerance);
@@ -48,7 +48,7 @@ bool GoalReachedCondition::isGoalReached() {
 
     const double dx = goal.pose.position.x - current_pose.pose.position.x;
     const double dy = goal.pose.position.y - current_pose.pose.position.y;
-    return (dx * dx + dy * dy) <= (m_goal_reached_tol * m_goal_reached_tol);
+    return (dx * dx + dy * dy) <= (m_goal_reached_tolerance_m * m_goal_reached_tolerance_m);
 }
 
 } // namespace nav3d_behavior_tree

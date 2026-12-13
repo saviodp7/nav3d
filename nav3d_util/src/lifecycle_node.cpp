@@ -16,8 +16,8 @@ LifecycleNode::LifecycleNode(const std::string& node_name, const std::string& ns
     declare_parameter(bond::msg::Constants::DISABLE_HEARTBEAT_TIMEOUT_PARAM, true);
     set_parameter(rclcpp::Parameter(bond::msg::Constants::DISABLE_HEARTBEAT_TIMEOUT_PARAM, true));
 
-    nav3d_util::declare_parameter_if_not_declared(this, "bond_heartbeat_period", rclcpp::ParameterValue(0.1));
-    get_parameter("bond_heartbeat_period", bond_heartbeat_period);
+    nav3d_util::declare_parameter_if_not_declared(this, "bond_heartbeat_period_s", rclcpp::ParameterValue(0.1));
+    get_parameter("bond_heartbeat_period_s", bond_heartbeat_period_s);
 
     bool autostart_node = false;
     nav3d_util::declare_parameter_if_not_declared(this, "autostart_node", rclcpp::ParameterValue(false));
@@ -43,7 +43,7 @@ LifecycleNode::~LifecycleNode() {
 }
 
 void LifecycleNode::createBond() {
-    if (bond_heartbeat_period <= 0.0) {
+    if (bond_heartbeat_period_s <= 0.0) {
         return;
     }
 
@@ -51,7 +51,7 @@ void LifecycleNode::createBond() {
 
     m_bond = std::make_unique<bond::Bond>(std::string("bond"), get_name(), shared_from_this());
 
-    m_bond->setHeartbeatPeriod(bond_heartbeat_period);
+    m_bond->setHeartbeatPeriod(bond_heartbeat_period_s);
     m_bond->setHeartbeatTimeout(4.0);
     m_bond->start();
 }
@@ -96,7 +96,7 @@ void LifecycleNode::register_rcl_preshutdown_callback() {
 }
 
 void LifecycleNode::destroyBond() {
-    if (bond_heartbeat_period <= 0.0) {
+    if (bond_heartbeat_period_s <= 0.0) {
         return;
     }
 

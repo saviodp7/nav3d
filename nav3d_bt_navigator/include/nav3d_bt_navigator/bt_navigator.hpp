@@ -35,8 +35,8 @@ class BtNavigator : public nav3d_util::LifecycleNode {
 
     std::string m_robot_frame;
     std::string m_global_frame;
-    double m_transform_tolerance;
-    double m_filter_duration;
+    double m_transform_tolerance_s;
+    double m_filter_duration_s;
     std::string m_odom_topic;
 
     std::shared_ptr<tf2_ros::Buffer> m_tf;

@@ -39,8 +39,8 @@ void MoveItGlobalPlanner::configure(const rclcpp_lifecycle::LifecycleNode::WeakP
     if (!m_node->has_parameter(m_name + ".planning_group")) {
         m_node->declare_parameter(m_name + ".planning_group", m_planning_group);
     }
-    if (!m_node->has_parameter(m_name + ".planning_time")) {
-        m_node->declare_parameter(m_name + ".planning_time", m_planning_time);
+    if (!m_node->has_parameter(m_name + ".planning_time_s")) {
+        m_node->declare_parameter(m_name + ".planning_time_s", m_planning_time_s);
     }
     if (!m_node->has_parameter(m_name + ".planning_attempts")) {
         m_node->declare_parameter(m_name + ".planning_attempts", m_planning_attempts);
@@ -49,8 +49,8 @@ void MoveItGlobalPlanner::configure(const rclcpp_lifecycle::LifecycleNode::WeakP
     if (!m_node->has_parameter(m_name + ".global_frame")) {
         m_node->declare_parameter(m_name + ".global_frame", m_global_frame);
     }
-    if (!m_node->has_parameter(m_name + ".transform_tolerance")) {
-        m_node->declare_parameter(m_name + ".transform_tolerance", m_transform_tolerance);
+    if (!m_node->has_parameter(m_name + ".transform_tolerance_s")) {
+        m_node->declare_parameter(m_name + ".transform_tolerance_s", m_transform_tolerance_s);
     }
     if (!m_node->has_parameter(m_name + ".pipeline_id")) {
         m_node->declare_parameter(m_name + ".pipeline_id", std::string(""));
@@ -61,8 +61,8 @@ void MoveItGlobalPlanner::configure(const rclcpp_lifecycle::LifecycleNode::WeakP
     if (!m_node->has_parameter(m_name + ".yaw_mode")) {
         m_node->declare_parameter(m_name + ".yaw_mode", std::string("directional"));
     }
-    if (!m_node->has_parameter(m_name + ".fixed_yaw")) {
-        m_node->declare_parameter(m_name + ".fixed_yaw", 0.0);
+    if (!m_node->has_parameter(m_name + ".fixed_yaw_rad")) {
+        m_node->declare_parameter(m_name + ".fixed_yaw_rad", 0.0);
     }
 
     if (!m_node->has_parameter(m_name + ".validity.step")) {
@@ -78,44 +78,44 @@ void MoveItGlobalPlanner::configure(const rclcpp_lifecycle::LifecycleNode::WeakP
         m_node->declare_parameter(m_name + ".validity.state_validity_service", m_state_validity_service_name);
     }
 
-    if (!m_node->has_parameter(m_name + ".workspace.min_x")) {
-        m_node->declare_parameter(m_name + ".workspace.min_x", -0.5);
+    if (!m_node->has_parameter(m_name + ".workspace.min_x_m")) {
+        m_node->declare_parameter(m_name + ".workspace.min_x_m", -0.5);
     }
-    if (!m_node->has_parameter(m_name + ".workspace.min_y")) {
-        m_node->declare_parameter(m_name + ".workspace.min_y", -0.5);
+    if (!m_node->has_parameter(m_name + ".workspace.min_y_m")) {
+        m_node->declare_parameter(m_name + ".workspace.min_y_m", -0.5);
     }
-    if (!m_node->has_parameter(m_name + ".workspace.min_z")) {
-        m_node->declare_parameter(m_name + ".workspace.min_z", -0.1);
+    if (!m_node->has_parameter(m_name + ".workspace.min_z_m")) {
+        m_node->declare_parameter(m_name + ".workspace.min_z_m", -0.1);
     }
-    if (!m_node->has_parameter(m_name + ".workspace.max_x")) {
-        m_node->declare_parameter(m_name + ".workspace.max_x", 20.0);
+    if (!m_node->has_parameter(m_name + ".workspace.max_x_m")) {
+        m_node->declare_parameter(m_name + ".workspace.max_x_m", 20.0);
     }
-    if (!m_node->has_parameter(m_name + ".workspace.max_y")) {
-        m_node->declare_parameter(m_name + ".workspace.max_y", 10.0);
+    if (!m_node->has_parameter(m_name + ".workspace.max_y_m")) {
+        m_node->declare_parameter(m_name + ".workspace.max_y_m", 10.0);
     }
-    if (!m_node->has_parameter(m_name + ".workspace.max_z")) {
-        m_node->declare_parameter(m_name + ".workspace.max_z", 3.0);
+    if (!m_node->has_parameter(m_name + ".workspace.max_z_m")) {
+        m_node->declare_parameter(m_name + ".workspace.max_z_m", 3.0);
     }
 
     m_planning_group = m_node->get_parameter(m_name + ".planning_group").as_string();
-    m_planning_time = m_node->get_parameter(m_name + ".planning_time").as_double();
+    m_planning_time_s = m_node->get_parameter(m_name + ".planning_time_s").as_double();
     m_planning_attempts = static_cast<int>(m_node->get_parameter(m_name + ".planning_attempts").as_int());
 
     m_global_frame = m_node->get_parameter(m_name + ".global_frame").as_string();
-    m_transform_tolerance = m_node->get_parameter(m_name + ".transform_tolerance").as_double();
+    m_transform_tolerance_s = m_node->get_parameter(m_name + ".transform_tolerance_s").as_double();
 
     const auto pipeline_id = m_node->get_parameter(m_name + ".pipeline_id").as_string();
     const auto planner_id = m_node->get_parameter(m_name + ".planner_id").as_string();
 
     const auto yaw_mode_s = m_node->get_parameter(m_name + ".yaw_mode").as_string();
-    const auto fixed_yaw = m_node->get_parameter(m_name + ".fixed_yaw").as_double();
+    const auto fixed_yaw_rad = m_node->get_parameter(m_name + ".fixed_yaw_rad").as_double();
 
-    const auto min_x = m_node->get_parameter(m_name + ".workspace.min_x").as_double();
-    const auto min_y = m_node->get_parameter(m_name + ".workspace.min_y").as_double();
-    const auto min_z = m_node->get_parameter(m_name + ".workspace.min_z").as_double();
-    const auto max_x = m_node->get_parameter(m_name + ".workspace.max_x").as_double();
-    const auto max_y = m_node->get_parameter(m_name + ".workspace.max_y").as_double();
-    const auto max_z = m_node->get_parameter(m_name + ".workspace.max_z").as_double();
+    const auto min_x = m_node->get_parameter(m_name + ".workspace.min_x_m").as_double();
+    const auto min_y = m_node->get_parameter(m_name + ".workspace.min_y_m").as_double();
+    const auto min_z = m_node->get_parameter(m_name + ".workspace.min_z_m").as_double();
+    const auto max_x = m_node->get_parameter(m_name + ".workspace.max_x_m").as_double();
+    const auto max_y = m_node->get_parameter(m_name + ".workspace.max_y_m").as_double();
+    const auto max_z = m_node->get_parameter(m_name + ".workspace.max_z_m").as_double();
 
     m_validity_step = static_cast<int>(m_node->get_parameter(m_name + ".validity.step").as_int());
     m_validity_max_checks = static_cast<int>(m_node->get_parameter(m_name + ".validity.max_checks").as_int());
@@ -124,12 +124,12 @@ void MoveItGlobalPlanner::configure(const rclcpp_lifecycle::LifecycleNode::WeakP
 
     m_move_group_interface = std::make_unique<MoveGroupInterface>(m_node, m_planning_group);
     m_move_group_interface->setStateValidityServiceName(m_state_validity_service_name);
-    m_move_group_interface->setPlanningParameters(m_planning_time, m_planning_attempts);
+    m_move_group_interface->setPlanningParameters(m_planning_time_s, m_planning_attempts);
     m_move_group_interface->setPlannerIds(pipeline_id, planner_id);
     m_move_group_interface->setWorkspaceConstraints(min_x, min_y, min_z, max_x, max_y, max_z);
 
     if (yaw_mode_s == "fixed") {
-        m_move_group_interface->setYawMode(YawMode::Fixed, fixed_yaw);
+        m_move_group_interface->setYawMode(YawMode::Fixed, fixed_yaw_rad);
     } else if (yaw_mode_s == "directional") {
         m_move_group_interface->setYawMode(YawMode::Directional, 0.0);
     } else {
@@ -227,7 +227,7 @@ nav_msgs::msg::Path MoveItGlobalPlanner::createPlan(const geometry_msgs::msg::Po
 
     try {
         if (m_tf) {
-            const auto timeout = tf2::durationFromSec(m_transform_tolerance);
+            const auto timeout = tf2::durationFromSec(m_transform_tolerance_s);
             if (!goal.header.frame_id.empty() && goal.header.frame_id != m_global_frame) {
                 goal = m_tf->transform(goal, m_global_frame, timeout);
             }

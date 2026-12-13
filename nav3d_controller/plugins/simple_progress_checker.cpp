@@ -29,15 +29,15 @@ void SimpleProgressChecker::initialize(const rclcpp_lifecycle::LifecycleNode::We
 
     m_clock = node->get_clock();
 
-    nav3d_util::declare_parameter_if_not_declared(node, plugin_name + ".required_movement_radius",
+    nav3d_util::declare_parameter_if_not_declared(node, plugin_name + ".required_movement_radius_m",
                                                   rclcpp::ParameterValue(0.5));
-    nav3d_util::declare_parameter_if_not_declared(node, plugin_name + ".movement_time_allowance",
+    nav3d_util::declare_parameter_if_not_declared(node, plugin_name + ".movement_time_allowance_s",
                                                   rclcpp::ParameterValue(10.0));
 
-    node->get_parameter_or(plugin_name + ".required_movement_radius", m_radius, 0.5);
+    node->get_parameter_or(plugin_name + ".required_movement_radius_m", m_radius, 0.5);
 
     double time_allowance_param = 0.0;
-    node->get_parameter_or(plugin_name + ".movement_time_allowance", time_allowance_param, 10.0);
+    node->get_parameter_or(plugin_name + ".movement_time_allowance_s", time_allowance_param, 10.0);
     m_time_allowance = rclcpp::Duration::from_seconds(time_allowance_param);
 
     m_dyn_params_handler =
@@ -80,9 +80,9 @@ SimpleProgressChecker::dynamicParametersCallback(std::vector<rclcpp::Parameter> 
         const auto& name = parameter.get_name();
 
         if (type == ParameterType::PARAMETER_DOUBLE) {
-            if (name == m_plugin_name + ".required_movement_radius") {
+            if (name == m_plugin_name + ".required_movement_radius_m") {
                 m_radius = parameter.as_double();
-            } else if (name == m_plugin_name + ".movement_time_allowance") {
+            } else if (name == m_plugin_name + ".movement_time_allowance_s") {
                 m_time_allowance = rclcpp::Duration::from_seconds(parameter.as_double());
             }
         }

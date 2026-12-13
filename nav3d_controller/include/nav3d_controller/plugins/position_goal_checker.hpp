@@ -30,8 +30,8 @@ class PositionGoalChecker : public nav3d_core::GoalChecker {
     void setXYGoalTolerance(double tolerance);
 
   protected:
-    double m_xy_goal_tolerance{0.25};
-    double m_xy_goal_tolerance_sq{0.0625};
+    double m_xy_goal_tolerance_m{0.25};
+    double m_xy_goal_tolerance_sq_m2{0.0625};
 
     bool m_stateful{true};
     bool m_position_reached{false};

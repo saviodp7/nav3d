@@ -105,7 +105,7 @@ class LifecycleNode : public rclcpp_lifecycle::LifecycleNode {
     void runCleanups();
 
     std::unique_ptr<bond::Bond> m_bond{nullptr};
-    double bond_heartbeat_period;
+    double bond_heartbeat_period_s;
     rclcpp::TimerBase::SharedPtr m_autostart_timer;
 };
 

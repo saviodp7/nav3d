@@ -39,7 +39,7 @@ MoveGroupInterface::MoveGroupInterface(rclcpp_lifecycle::LifecycleNode::SharedPt
 
     m_move_group = std::make_unique<moveit::planning_interface::MoveGroupInterface>(m_node, m_planning_group);
     m_move_group->startStateMonitor();
-    m_move_group->setPlanningTime(m_planning_time);
+    m_move_group->setPlanningTime(m_planning_time_s);
     m_move_group->setNumPlanningAttempts(m_planning_attempts);
 }
 
@@ -74,10 +74,10 @@ void MoveGroupInterface::setWorkspaceConstraints(double min_x, double min_y, dou
     m_move_group->setWorkspace(min_x, min_y, min_z, max_x, max_y, max_z);
 }
 
-void MoveGroupInterface::setPlanningParameters(double planning_time, int attempts) {
-    m_planning_time = planning_time;
+void MoveGroupInterface::setPlanningParameters(double planning_time_s, int attempts) {
+    m_planning_time_s = planning_time_s;
     m_planning_attempts = attempts;
-    m_move_group->setPlanningTime(m_planning_time);
+    m_move_group->setPlanningTime(m_planning_time_s);
     m_move_group->setNumPlanningAttempts(m_planning_attempts);
 }
 
@@ -90,9 +90,9 @@ void MoveGroupInterface::setPlannerIds(std::string pipeline_id, std::string plan
     }
 }
 
-void MoveGroupInterface::setYawMode(YawMode mode, double fixed_yaw) {
+void MoveGroupInterface::setYawMode(YawMode mode, double fixed_yaw_rad) {
     m_yaw_mode = mode;
-    m_fixed_yaw = fixed_yaw;
+    m_fixed_yaw_rad = fixed_yaw_rad;
 }
 
 void MoveGroupInterface::setStateValidityServiceName(std::string service_name) {
@@ -229,7 +229,7 @@ void MoveGroupInterface::applyYaw(std::vector<geometry_msgs::msg::PoseStamped>& 
     }
 
     if (m_yaw_mode == YawMode::Fixed) {
-        const auto q = quaternionFromYaw(m_fixed_yaw);
+        const auto q = quaternionFromYaw(m_fixed_yaw_rad);
         for (auto& p : poses) {
             p.pose.orientation = q;
         }

@@ -23,11 +23,11 @@ BtNavigator::BtNavigator(rclcpp::NodeOptions options)
     RCLCPP_INFO(get_logger(), "Creating bt_navigator");
 
     declare_parameter_if_not_declared(this, "plugin_lib_names", rclcpp::ParameterValue(std::vector<std::string>{}));
-    declare_parameter_if_not_declared(this, "transform_tolerance", rclcpp::ParameterValue(0.1));
+    declare_parameter_if_not_declared(this, "transform_tolerance_s", rclcpp::ParameterValue(0.1));
     declare_parameter_if_not_declared(this, "global_frame", rclcpp::ParameterValue(std::string("map")));
     declare_parameter_if_not_declared(this, "robot_base_frame", rclcpp::ParameterValue(std::string("base_link")));
     declare_parameter_if_not_declared(this, "odom_topic", rclcpp::ParameterValue(std::string("odom")));
-    declare_parameter_if_not_declared(this, "filter_duration", rclcpp::ParameterValue(0.3));
+    declare_parameter_if_not_declared(this, "filter_duration_s", rclcpp::ParameterValue(0.3));
     declare_parameter_if_not_declared(this, "vehicle_state_topic", rclcpp::ParameterValue(std::string("uav/state")));
 }
 
@@ -54,9 +54,9 @@ nav3d_util::CallbackReturn BtNavigator::on_configure(const rclcpp_lifecycle::Sta
 
     m_global_frame = get_parameter("global_frame").as_string();
     m_robot_frame = get_parameter("robot_base_frame").as_string();
-    m_transform_tolerance = get_parameter("transform_tolerance").as_double();
+    m_transform_tolerance_s = get_parameter("transform_tolerance_s").as_double();
     m_odom_topic = get_parameter("odom_topic").as_string();
-    m_filter_duration = get_parameter("filter_duration").as_double();
+    m_filter_duration_s = get_parameter("filter_duration_s").as_double();
 
     std::vector<std::string> plugin_lib_names;
     plugin_lib_names = nav3d_util::split(nav3d::details::BT_BUILTIN_PLUGINS, ';');
@@ -67,10 +67,10 @@ nav3d_util::CallbackReturn BtNavigator::on_configure(const rclcpp_lifecycle::Sta
     feedback_utils.tf = m_tf;
     feedback_utils.global_frame = m_global_frame;
     feedback_utils.robot_frame = m_robot_frame;
-    feedback_utils.transform_tolerance = m_transform_tolerance;
+    feedback_utils.transform_tolerance = m_transform_tolerance_s;
 
     auto node = shared_from_this();
-    m_odom_smoother = std::make_shared<nav3d_util::OdomSmoother>(node, m_filter_duration, m_odom_topic);
+    m_odom_smoother = std::make_shared<nav3d_util::OdomSmoother>(node, m_filter_duration_s, m_odom_topic);
 
     const std::vector<std::string> default_navigator_ids = {"navigate_to_pose"};
     const std::vector<std::string> default_navigator_types = {

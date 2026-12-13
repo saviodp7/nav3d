@@ -23,8 +23,8 @@ class StoppedGoalChecker : public SimpleGoalChecker {
     bool getTolerances(geometry_msgs::msg::Pose& pose_tolerance, geometry_msgs::msg::Twist& vel_tolerance) override;
 
   protected:
-    double m_rot_stopped_velocity{0.01};
-    double m_trans_stopped_velocity{0.01};
+    double m_rot_stopped_velocity_radps{0.01};
+    double m_trans_stopped_velocity_mps{0.01};
 
     rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr m_dyn_params_handler;
     std::string m_plugin_name;

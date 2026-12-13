@@ -44,7 +44,7 @@ class MoveItGlobalPlanner final : public nav3d_core::GlobalPlanner, public nav3d
     std::unique_ptr<MoveGroupInterface> m_move_group_interface;
 
     std::string m_planning_group{"x500_group"};
-    double m_planning_time{10.0};
+    double m_planning_time_s{10.0};
     int m_planning_attempts{3};
 
     bool m_active{false};
@@ -55,7 +55,7 @@ class MoveItGlobalPlanner final : public nav3d_core::GlobalPlanner, public nav3d
     std::string m_state_validity_service_name{"check_state_validity"};
 
     std::string m_global_frame{"map"};
-    double m_transform_tolerance{0.1};
+    double m_transform_tolerance_s{0.1};
 
     bool validatePose(const geometry_msgs::msg::PoseStamped& pose) const;
 

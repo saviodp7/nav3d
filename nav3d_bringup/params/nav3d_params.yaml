@@ -8,25 +8,25 @@ planner_server:
 
     global_frame: "map"
     robot_base_frame: "base_link"
-    transform_tolerance: 0.1
+    transform_tolerance_s: 0.1
 
 controller_server:
   ros__parameters:
-    controller_frequency: &command_rate_hz 50.0
+    controller_frequency_hz: &command_rate_hz 50.0
     waypoint_topic: "uav/waypoint"
 
     global_frame: "map"
     control_frame: &control_frame "odom"
     robot_base_frame: "base_link"
-    transform_tolerance: 0.1
+    transform_tolerance_s: 0.1
 
-    xyz_goal_tolerance: 0.2
-    yaw_goal_tolerance: 0.2
+    xyz_goal_tolerance_m: 0.2
+    yaw_goal_tolerance_rad: 0.2
 
     speed_limit_topic: "speed_limit"
-    default_speed_limit: 0.3
-    slowdown_distance: 0.3
-    min_speed: 0.0
+    default_speed_limit_mps: 0.3
+    slowdown_distance_m: 0.3
+    min_speed_mps: 0.0
 
 behavior_server:
   ros__parameters:

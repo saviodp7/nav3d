@@ -40,7 +40,7 @@ class GoalReachedCondition : public BT::ConditionNode {
     rclcpp::Node::SharedPtr m_node;
     std::shared_ptr<tf2_ros::Buffer> m_tf;
 
-    double m_goal_reached_tol;
+    double m_goal_reached_tolerance_m;
     double m_transform_tolerance;
     std::string m_robot_base_frame;
 };

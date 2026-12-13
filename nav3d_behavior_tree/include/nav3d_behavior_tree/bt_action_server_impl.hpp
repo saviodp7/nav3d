@@ -35,20 +35,20 @@ BtActionServer<ActionT>::BtActionServer(const rclcpp_lifecycle::LifecycleNode::W
     m_logger = node->get_logger();
     m_clock = node->get_clock();
 
-    if (!node->has_parameter("bt_loop_duration")) {
-        node->declare_parameter("bt_loop_duration", 10);
+    if (!node->has_parameter("bt_loop_duration_ms")) {
+        node->declare_parameter("bt_loop_duration_ms", 10);
     }
-    if (!node->has_parameter("default_server_timeout")) {
-        node->declare_parameter("default_server_timeout", 20);
+    if (!node->has_parameter("default_server_timeout_ms")) {
+        node->declare_parameter("default_server_timeout_ms", 20);
     }
-    if (!node->has_parameter("action_server_result_timeout")) {
-        node->declare_parameter("action_server_result_timeout", 900.0);
+    if (!node->has_parameter("action_server_result_timeout_s")) {
+        node->declare_parameter("action_server_result_timeout_s", 900.0);
     }
     if (!node->has_parameter("always_reload_bt_xml")) {
         node->declare_parameter("always_reload_bt_xml", false);
     }
-    if (!node->has_parameter("wait_for_service_timeout")) {
-        node->declare_parameter("wait_for_service_timeout", 1000);
+    if (!node->has_parameter("wait_for_service_timeout_ms")) {
+        node->declare_parameter("wait_for_service_timeout_ms", 1000);
     }
 
     std::vector<std::string> error_code_name_prefixes = {
@@ -110,10 +110,10 @@ template <class ActionT> bool BtActionServer<ActionT>::on_configure() {
     nav3d_util::declare_parameter_if_not_declared(node, "global_frame", rclcpp::ParameterValue(std::string("map")));
     nav3d_util::declare_parameter_if_not_declared(node, "robot_base_frame",
                                                   rclcpp::ParameterValue(std::string("base_link")));
-    nav3d_util::declare_parameter_if_not_declared(node, "transform_tolerance", rclcpp::ParameterValue(0.1));
+    nav3d_util::declare_parameter_if_not_declared(node, "transform_tolerance_s", rclcpp::ParameterValue(0.1));
     nav3d_util::copy_all_parameter_values(node, m_client_node);
 
-    double action_server_result_timeout = node->get_parameter("action_server_result_timeout").as_double();
+    double action_server_result_timeout = node->get_parameter("action_server_result_timeout_s").as_double();
     rcl_action_server_options_t server_options = rcl_action_server_get_default_options();
     server_options.result_timeout.nanoseconds = RCL_S_TO_NS(action_server_result_timeout);
 
@@ -123,15 +123,15 @@ template <class ActionT> bool BtActionServer<ActionT>::on_configure() {
         nullptr, std::chrono::milliseconds(500), false, server_options);
 
     int bt_loop_duration;
-    node->get_parameter("bt_loop_duration", bt_loop_duration);
+    node->get_parameter("bt_loop_duration_ms", bt_loop_duration);
     m_bt_loop_duration = std::chrono::milliseconds(bt_loop_duration);
 
     int default_server_timeout;
-    node->get_parameter("default_server_timeout", default_server_timeout);
+    node->get_parameter("default_server_timeout_ms", default_server_timeout);
     m_default_server_timeout = std::chrono::milliseconds(default_server_timeout);
 
     int wait_for_service_timeout;
-    node->get_parameter("wait_for_service_timeout", wait_for_service_timeout);
+    node->get_parameter("wait_for_service_timeout_ms", wait_for_service_timeout);
     m_wait_for_service_timeout = std::chrono::milliseconds(wait_for_service_timeout);
 
     node->get_parameter("always_reload_bt_xml", m_always_reload_bt_xml);

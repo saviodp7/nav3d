@@ -42,12 +42,12 @@ PlannerServer::PlannerServer(const rclcpp::NodeOptions& options)
       m_planner_loader("nav3d_core", "nav3d_core::GlobalPlanner") {
     RCLCPP_INFO(get_logger(), "Creating planner_server");
 
-    declare_parameter_if_not_declared(this, "expected_planner_frequency", rclcpp::ParameterValue(1.0));
-    declare_parameter_if_not_declared(this, "action_server_result_timeout", rclcpp::ParameterValue(10.0));
+    declare_parameter_if_not_declared(this, "expected_planner_frequency_hz", rclcpp::ParameterValue(1.0));
+    declare_parameter_if_not_declared(this, "action_server_result_timeout_s", rclcpp::ParameterValue(10.0));
 
     declare_parameter_if_not_declared(this, "global_frame", rclcpp::ParameterValue(std::string("map")));
     declare_parameter_if_not_declared(this, "robot_base_frame", rclcpp::ParameterValue(std::string("base_link")));
-    declare_parameter_if_not_declared(this, "transform_tolerance", rclcpp::ParameterValue(0.1));
+    declare_parameter_if_not_declared(this, "transform_tolerance_s", rclcpp::ParameterValue(0.1));
 
     declare_parameter_if_not_declared(this, "planner_plugins",
                                       rclcpp::ParameterValue(std::vector<std::string>{"GridBased"}));
@@ -59,12 +59,12 @@ nav3d_util::CallbackReturn PlannerServer::on_configure(const rclcpp_lifecycle::S
     (void)state;
     RCLCPP_INFO(get_logger(), "Configuring");
 
-    m_expected_planner_frequency = get_parameter("expected_planner_frequency").as_double();
-    m_action_server_result_timeout = get_parameter("action_server_result_timeout").as_double();
+    m_expected_planner_frequency_hz = get_parameter("expected_planner_frequency_hz").as_double();
+    m_action_server_result_timeout_s = get_parameter("action_server_result_timeout_s").as_double();
 
     m_global_frame = get_parameter("global_frame").as_string();
     m_robot_base_frame = get_parameter("robot_base_frame").as_string();
-    m_transform_tolerance = get_parameter("transform_tolerance").as_double();
+    m_transform_tolerance_s = get_parameter("transform_tolerance_s").as_double();
 
     m_tf = std::make_shared<tf2_ros::Buffer>(get_clock());
     auto timer_interface =
@@ -106,7 +106,7 @@ nav3d_util::CallbackReturn PlannerServer::on_configure(const rclcpp_lifecycle::S
     }
 
     rcl_action_server_options_t server_options = rcl_action_server_get_default_options();
-    server_options.result_timeout.nanoseconds = RCL_S_TO_NS(m_action_server_result_timeout);
+    server_options.result_timeout.nanoseconds = RCL_S_TO_NS(m_action_server_result_timeout_s);
 
     m_action_server_pose = std::make_unique<ActionServerToPose>(shared_from_this(), "compute_path_to_pose",
                                                                 std::bind(&PlannerServer::computePlan, this), nullptr,
@@ -230,7 +230,7 @@ void PlannerServer::computePlan() {
         if (goal->use_start) {
             start = goal->start;
         } else {
-            if (!nav3d_util::getCurrentPose(start, *m_tf, m_global_frame, m_robot_base_frame, m_transform_tolerance)) {
+            if (!nav3d_util::getCurrentPose(start, *m_tf, m_global_frame, m_robot_base_frame, m_transform_tolerance_s)) {
                 throw nav3d_core::PlannerTFError("Unable to get current robot pose");
             }
         }
@@ -238,7 +238,7 @@ void PlannerServer::computePlan() {
         if (!start.header.frame_id.empty() && start.header.frame_id != m_global_frame) {
             geometry_msgs::msg::PoseStamped transformed;
             if (!nav3d_util::transformPoseInTargetFrame(start, transformed, *m_tf, m_global_frame,
-                                                        m_transform_tolerance)) {
+                                                        m_transform_tolerance_s)) {
                 throw nav3d_core::PlannerTFError("Unable to transform start pose to global frame");
             }
             start = std::move(transformed);
@@ -247,7 +247,7 @@ void PlannerServer::computePlan() {
         if (!goal_pose.header.frame_id.empty() && goal_pose.header.frame_id != m_global_frame) {
             geometry_msgs::msg::PoseStamped transformed;
             if (!nav3d_util::transformPoseInTargetFrame(goal_pose, transformed, *m_tf, m_global_frame,
-                                                        m_transform_tolerance)) {
+                                                        m_transform_tolerance_s)) {
                 throw nav3d_core::PlannerTFError("Unable to transform goal pose to global frame");
             }
             goal_pose = std::move(transformed);

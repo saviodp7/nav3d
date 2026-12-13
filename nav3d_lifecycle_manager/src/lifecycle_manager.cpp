@@ -20,8 +20,8 @@ LifecycleManager::LifecycleManager(const rclcpp::NodeOptions& options)
 
     declare_parameter("node_names", rclcpp::PARAMETER_STRING_ARRAY);
     declare_parameter("autostart", rclcpp::ParameterValue(false));
-    declare_parameter("bond_timeout", 4.0);
-    declare_parameter("bond_respawn_max_duration", 10.0);
+    declare_parameter("bond_timeout_s", 4.0);
+    declare_parameter("bond_respawn_max_duration_s", 10.0);
     declare_parameter("attempt_respawn_reconnection", true);
 
     registerRclPreshutdownCallback();
@@ -30,12 +30,12 @@ LifecycleManager::LifecycleManager(const rclcpp::NodeOptions& options)
     get_parameter("autostart", m_autostart);
 
     double bond_timeout_s;
-    get_parameter("bond_timeout", bond_timeout_s);
+    get_parameter("bond_timeout_s", bond_timeout_s);
     m_bond_timeout =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::duration<double>(bond_timeout_s));
 
     double respawn_timeout_s;
-    get_parameter("bond_respawn_max_duration", respawn_timeout_s);
+    get_parameter("bond_respawn_max_duration_s", respawn_timeout_s);
     m_bond_respawn_max_duration = rclcpp::Duration::from_seconds(respawn_timeout_s);
 
     get_parameter("attempt_respawn_reconnection", m_attempt_respawn_reconnection);

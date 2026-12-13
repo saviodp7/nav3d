@@ -29,9 +29,9 @@ void PoseProgressChecker::initialize(const rclcpp_lifecycle::LifecycleNode::Weak
 
     auto node = parent.lock();
 
-    nav3d_util::declare_parameter_if_not_declared(node, plugin_name + ".required_movement_angle",
+    nav3d_util::declare_parameter_if_not_declared(node, plugin_name + ".required_movement_angle_rad",
                                                   rclcpp::ParameterValue(0.5));
-    node->get_parameter_or(plugin_name + ".required_movement_angle", m_required_movement_angle, 0.5);
+    node->get_parameter_or(plugin_name + ".required_movement_angle_rad", m_required_movement_angle_rad, 0.5);
 
     m_dyn_params_handler =
         node->add_on_set_parameters_callback(std::bind(&PoseProgressChecker::dynamicParametersCallback, this, _1));
@@ -50,7 +50,7 @@ bool PoseProgressChecker::check(geometry_msgs::msg::PoseStamped& current_pose) {
 
 bool PoseProgressChecker::isRobotMovedEnough(const geometry_msgs::msg::Pose2D& pose) {
     return pose_distance(pose, m_baseline_pose) > m_radius ||
-           poseAngleDistance(pose, m_baseline_pose) > m_required_movement_angle;
+           poseAngleDistance(pose, m_baseline_pose) > m_required_movement_angle_rad;
 }
 
 double PoseProgressChecker::poseAngleDistance(const geometry_msgs::msg::Pose2D& a,
@@ -71,8 +71,8 @@ PoseProgressChecker::dynamicParametersCallback(std::vector<rclcpp::Parameter> pa
         }
 
         if (param_type == ParameterType::PARAMETER_DOUBLE) {
-            if (param_name == m_plugin_name + ".required_movement_angle") {
-                m_required_movement_angle = parameter.as_double();
+            if (param_name == m_plugin_name + ".required_movement_angle_rad") {
+                m_required_movement_angle_rad = parameter.as_double();
             }
         }
     }

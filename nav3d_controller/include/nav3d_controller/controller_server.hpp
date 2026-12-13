@@ -61,19 +61,19 @@ class ControllerServer : public nav3d_util::LifecycleNode {
     std::string m_global_frame{"map"};
     std::string m_control_frame{"odom"};
     std::string m_robot_base_frame{"base_link"};
-    double m_transform_tolerance{0.1};
+    double m_transform_tolerance_s{0.1};
 
     std::string m_waypoint_topic{"uav/waypoint"};
-    double m_controller_frequency{50.0};
+    double m_controller_frequency_hz{50.0};
 
-    double m_xyz_goal_tolerance{0.1};
-    double m_yaw_goal_tolerance{0.1};
+    double m_xyz_goal_tolerance_m{0.1};
+    double m_yaw_goal_tolerance_rad{0.1};
 
     double m_speed_limit{1.0};
-    double m_default_speed_limit{0.3};
+    double m_default_speed_limit_mps{0.3};
 
-    double m_slowdown_distance{0.3};
-    double m_min_speed{0.0};
+    double m_slowdown_distance_m{0.3};
+    double m_min_speed_mps{0.0};
 
     rclcpp::Time m_last_valid_cmd_time;
 

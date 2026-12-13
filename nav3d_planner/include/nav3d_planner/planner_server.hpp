@@ -72,11 +72,11 @@ class PlannerServer : public nav3d_util::LifecycleNode {
 
     std::string m_global_frame{"map"};
     std::string m_robot_base_frame{"base_link"};
-    double m_transform_tolerance{0.1};
+    double m_transform_tolerance_s{0.1};
 
-    double m_expected_planner_frequency{1.0};
+    double m_expected_planner_frequency_hz{1.0};
     std::string m_path_validity_planner_id{};
-    double m_action_server_result_timeout{10.0};
+    double m_action_server_result_timeout_s{10.0};
 
     nav3d_core::GlobalPlanner::Ptr getPlannerOrThrow(const std::string& planner_id);
 };

@@ -19,7 +19,7 @@ using std::placeholders::_1;
 namespace nav3d_controller {
 
 StoppedGoalChecker::StoppedGoalChecker()
-    : SimpleGoalChecker(), m_rot_stopped_velocity(0.25), m_trans_stopped_velocity(0.25) {}
+    : SimpleGoalChecker(), m_rot_stopped_velocity_radps(0.25), m_trans_stopped_velocity_mps(0.25) {}
 
 void StoppedGoalChecker::initialize(const rclcpp_lifecycle::LifecycleNode::WeakPtr& parent,
                                     const std::string& plugin_name) {
@@ -28,13 +28,13 @@ void StoppedGoalChecker::initialize(const rclcpp_lifecycle::LifecycleNode::WeakP
 
     auto node = parent.lock();
 
-    nav3d_util::declare_parameter_if_not_declared(node, plugin_name + ".rot_stopped_velocity",
+    nav3d_util::declare_parameter_if_not_declared(node, plugin_name + ".rot_stopped_velocity_radps",
                                                   rclcpp::ParameterValue(0.25));
-    nav3d_util::declare_parameter_if_not_declared(node, plugin_name + ".trans_stopped_velocity",
+    nav3d_util::declare_parameter_if_not_declared(node, plugin_name + ".trans_stopped_velocity_mps",
                                                   rclcpp::ParameterValue(0.25));
 
-    node->get_parameter(plugin_name + ".rot_stopped_velocity", m_rot_stopped_velocity);
-    node->get_parameter(plugin_name + ".trans_stopped_velocity", m_trans_stopped_velocity);
+    node->get_parameter(plugin_name + ".rot_stopped_velocity_radps", m_rot_stopped_velocity_radps);
+    node->get_parameter(plugin_name + ".trans_stopped_velocity_mps", m_trans_stopped_velocity_mps);
 
     m_dyn_params_handler =
         node->add_on_set_parameters_callback(std::bind(&StoppedGoalChecker::dynamicParametersCallback, this, _1));
@@ -48,8 +48,8 @@ bool StoppedGoalChecker::isGoalReached(const geometry_msgs::msg::Pose& query_pos
         return false;
     }
 
-    return fabs(velocity.angular.z) <= m_rot_stopped_velocity &&
-           hypot(velocity.linear.x, velocity.linear.y) <= m_trans_stopped_velocity;
+    return fabs(velocity.angular.z) <= m_rot_stopped_velocity_radps &&
+           hypot(velocity.linear.x, velocity.linear.y) <= m_trans_stopped_velocity_mps;
 }
 
 bool StoppedGoalChecker::getTolerances(geometry_msgs::msg::Pose& pose_tolerance,
@@ -58,13 +58,13 @@ bool StoppedGoalChecker::getTolerances(geometry_msgs::msg::Pose& pose_tolerance,
 
     const bool ok = SimpleGoalChecker::getTolerances(pose_tolerance, vel_tolerance);
 
-    vel_tolerance.linear.x = m_trans_stopped_velocity;
-    vel_tolerance.linear.y = m_trans_stopped_velocity;
+    vel_tolerance.linear.x = m_trans_stopped_velocity_mps;
+    vel_tolerance.linear.y = m_trans_stopped_velocity_mps;
     vel_tolerance.linear.z = invalid_field;
 
     vel_tolerance.angular.x = invalid_field;
     vel_tolerance.angular.y = invalid_field;
-    vel_tolerance.angular.z = m_rot_stopped_velocity;
+    vel_tolerance.angular.z = m_rot_stopped_velocity_radps;
 
     return ok;
 }
@@ -82,10 +82,10 @@ StoppedGoalChecker::dynamicParametersCallback(std::vector<rclcpp::Parameter> par
         }
 
         if (param_type == ParameterType::PARAMETER_DOUBLE) {
-            if (param_name == m_plugin_name + ".rot_stopped_velocity") {
-                m_rot_stopped_velocity = parameter.as_double();
-            } else if (param_name == m_plugin_name + ".trans_stopped_velocity") {
-                m_trans_stopped_velocity = parameter.as_double();
+            if (param_name == m_plugin_name + ".rot_stopped_velocity_radps") {
+                m_rot_stopped_velocity_radps = parameter.as_double();
+            } else if (param_name == m_plugin_name + ".trans_stopped_velocity_mps") {
+                m_trans_stopped_velocity_mps = parameter.as_double();
             }
         }
     }

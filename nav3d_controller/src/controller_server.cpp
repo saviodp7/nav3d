@@ -34,22 +34,22 @@ namespace nav3d_controller {
 
 ControllerServer::ControllerServer(const rclcpp::NodeOptions& options)
     : nav3d_util::LifecycleNode("controller_server", "", withAutoDeclaredParams(options)) {
-    declare_parameter_if_not_declared(this, "controller_frequency", rclcpp::ParameterValue(50.0));
+    declare_parameter_if_not_declared(this, "controller_frequency_hz", rclcpp::ParameterValue(50.0));
     declare_parameter_if_not_declared(this, "waypoint_topic", rclcpp::ParameterValue(std::string("uav/waypoint")));
 
     declare_parameter_if_not_declared(this, "global_frame", rclcpp::ParameterValue(std::string("map")));
     declare_parameter_if_not_declared(this, "control_frame", rclcpp::ParameterValue(std::string("odom")));
     declare_parameter_if_not_declared(this, "robot_base_frame", rclcpp::ParameterValue(std::string("base_link")));
-    declare_parameter_if_not_declared(this, "transform_tolerance", rclcpp::ParameterValue(0.1));
+    declare_parameter_if_not_declared(this, "transform_tolerance_s", rclcpp::ParameterValue(0.1));
 
-    declare_parameter_if_not_declared(this, "xyz_goal_tolerance", rclcpp::ParameterValue(0.1));
-    declare_parameter_if_not_declared(this, "yaw_goal_tolerance", rclcpp::ParameterValue(0.1));
+    declare_parameter_if_not_declared(this, "xyz_goal_tolerance_m", rclcpp::ParameterValue(0.1));
+    declare_parameter_if_not_declared(this, "yaw_goal_tolerance_rad", rclcpp::ParameterValue(0.1));
 
     declare_parameter_if_not_declared(this, "speed_limit_topic", rclcpp::ParameterValue(std::string("speed_limit")));
-    declare_parameter_if_not_declared(this, "default_speed_limit", rclcpp::ParameterValue(0.3));
+    declare_parameter_if_not_declared(this, "default_speed_limit_mps", rclcpp::ParameterValue(0.3));
 
-    declare_parameter_if_not_declared(this, "slowdown_distance", rclcpp::ParameterValue(0.3));
-    declare_parameter_if_not_declared(this, "min_speed", rclcpp::ParameterValue(0.0));
+    declare_parameter_if_not_declared(this, "slowdown_distance_m", rclcpp::ParameterValue(0.3));
+    declare_parameter_if_not_declared(this, "min_speed_mps", rclcpp::ParameterValue(0.0));
 }
 
 ControllerServer::~ControllerServer() = default;
@@ -57,26 +57,26 @@ ControllerServer::~ControllerServer() = default;
 nav3d_util::CallbackReturn ControllerServer::on_configure(const rclcpp_lifecycle::State& state) {
     (void)state;
 
-    m_controller_frequency = get_parameter("controller_frequency").as_double();
+    m_controller_frequency_hz = get_parameter("controller_frequency_hz").as_double();
     m_waypoint_topic = get_parameter("waypoint_topic").as_string();
 
     m_global_frame = get_parameter("global_frame").as_string();
     m_control_frame = get_parameter("control_frame").as_string();
     m_robot_base_frame = get_parameter("robot_base_frame").as_string();
-    m_transform_tolerance = get_parameter("transform_tolerance").as_double();
+    m_transform_tolerance_s = get_parameter("transform_tolerance_s").as_double();
     if (m_control_frame.empty()) {
         RCLCPP_ERROR(get_logger(), "control_frame must be nonempty");
         return nav3d_util::CallbackReturn::FAILURE;
     }
 
-    m_xyz_goal_tolerance = get_parameter("xyz_goal_tolerance").as_double();
-    m_yaw_goal_tolerance = get_parameter("yaw_goal_tolerance").as_double();
+    m_xyz_goal_tolerance_m = get_parameter("xyz_goal_tolerance_m").as_double();
+    m_yaw_goal_tolerance_rad = get_parameter("yaw_goal_tolerance_rad").as_double();
 
-    m_default_speed_limit = get_parameter("default_speed_limit").as_double();
-    m_speed_limit = m_default_speed_limit;
+    m_default_speed_limit_mps = get_parameter("default_speed_limit_mps").as_double();
+    m_speed_limit = m_default_speed_limit_mps;
 
-    m_slowdown_distance = get_parameter("slowdown_distance").as_double();
-    m_min_speed = get_parameter("min_speed").as_double();
+    m_slowdown_distance_m = get_parameter("slowdown_distance_m").as_double();
+    m_min_speed_mps = get_parameter("min_speed_mps").as_double();
 
     std::string speed_limit_topic = get_parameter("speed_limit_topic").as_string();
 
@@ -152,7 +152,7 @@ void ControllerServer::computeControl() {
         generateTimedTrajectory(goal->path);
 
         m_last_valid_cmd_time = now();
-        rclcpp::WallRate loop_rate(m_controller_frequency);
+        rclcpp::WallRate loop_rate(m_controller_frequency_hz);
 
         while (rclcpp::ok()) {
             const auto start_time = now();
@@ -201,7 +201,7 @@ void ControllerServer::computeControl() {
             if (!loop_rate.sleep()) {
                 const double hz = cycle.seconds() > 0.0 ? 1.0 / cycle.seconds() : 0.0;
                 RCLCPP_WARN(get_logger(), "Control loop missed rate %.4f Hz (current ~ %.4f Hz).",
-                            m_controller_frequency, hz);
+                            m_controller_frequency_hz, hz);
             }
         }
 
@@ -351,7 +351,7 @@ std::optional<nav3d_msgs::msg::TrajectoryPoint> ControllerServer::getCurrentComm
     const double dzg = goal.z - pose.position.z;
     const double dist_to_goal = std::sqrt(dxg * dxg + dyg * dyg + dzg * dzg);
 
-    const double dslow = std::max(1e-3, m_slowdown_distance);
+    const double dslow = std::max(1e-3, m_slowdown_distance_m);
     const double scale = std::clamp(dist_to_goal / dslow, 0.0, 1.0);
 
     tw.linear.x *= scale;
@@ -359,16 +359,16 @@ std::optional<nav3d_msgs::msg::TrajectoryPoint> ControllerServer::getCurrentComm
     tw.linear.z *= scale;
     tw.angular.z *= scale;
 
-    if (dist_to_goal <= m_xyz_goal_tolerance) {
+    if (dist_to_goal <= m_xyz_goal_tolerance_m) {
         tw.linear.x = 0.0;
         tw.linear.y = 0.0;
         tw.linear.z = 0.0;
         tw.angular.z = 0.0;
-    } else if (m_min_speed > 0.0) {
+    } else if (m_min_speed_mps > 0.0) {
         const double vmag =
             std::sqrt(tw.linear.x * tw.linear.x + tw.linear.y * tw.linear.y + tw.linear.z * tw.linear.z);
-        if (vmag > 1e-6 && vmag < m_min_speed) {
-            const double k = m_min_speed / vmag;
+        if (vmag > 1e-6 && vmag < m_min_speed_mps) {
+            const double k = m_min_speed_mps / vmag;
             tw.linear.x *= k;
             tw.linear.y *= k;
             tw.linear.z *= k;
@@ -383,7 +383,7 @@ std::optional<nav3d_msgs::msg::TrajectoryPoint> ControllerServer::getCurrentComm
 
 void ControllerServer::transformCommandToControlFrame(nav3d_msgs::msg::TrajectoryPoint& command) {
     tf2::Transform transform;
-    if (!nav3d_util::getTransform(m_global_frame, m_control_frame, tf2::durationFromSec(m_transform_tolerance),
+    if (!nav3d_util::getTransform(m_global_frame, m_control_frame, tf2::durationFromSec(m_transform_tolerance_s),
                                   m_tf_buffer, transform)) {
         throw nav3d_core::ControllerTFError("Unable to transform command from " + m_global_frame + " to " +
                                             m_control_frame);
@@ -426,7 +426,7 @@ bool ControllerServer::isGoalReached() {
 
     geometry_msgs::msg::PoseStamped current_pose;
     if (!nav3d_util::getCurrentPose(current_pose, *m_tf_buffer, m_global_frame, m_robot_base_frame,
-                                    m_transform_tolerance)) {
+                                    m_transform_tolerance_s)) {
         return false;
     }
 
@@ -438,7 +438,7 @@ bool ControllerServer::isGoalReached() {
     const double dz = cur_pose.position.z - goal_pose.position.z;
     const double dist = std::sqrt(dx * dx + dy * dy + dz * dz);
 
-    if (dist > m_xyz_goal_tolerance) {
+    if (dist > m_xyz_goal_tolerance_m) {
         return false;
     }
 
@@ -446,14 +446,14 @@ bool ControllerServer::isGoalReached() {
     const double goal_yaw = tf2::getYaw(goal_pose.orientation);
     const double dyaw = angles::shortest_angular_distance(cur_yaw, goal_yaw);
 
-    return std::fabs(dyaw) <= m_yaw_goal_tolerance;
+    return std::fabs(dyaw) <= m_yaw_goal_tolerance_rad;
 }
 
 void ControllerServer::speedLimitCallback(const nav3d_msgs::msg::SpeedLimit::SharedPtr msg) {
     if (msg->speed_limit > 0.0) {
         m_speed_limit = msg->speed_limit;
     } else {
-        m_speed_limit = m_default_speed_limit;
+        m_speed_limit = m_default_speed_limit_mps;
     }
 }
 

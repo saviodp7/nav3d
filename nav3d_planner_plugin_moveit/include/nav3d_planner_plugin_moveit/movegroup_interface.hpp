@@ -27,11 +27,11 @@ class MoveGroupInterface {
 
     void setWorkspaceConstraints(double min_x, double min_y, double min_z, double max_x, double max_y, double max_z);
 
-    void setPlanningParameters(double planning_time, int attempts);
+    void setPlanningParameters(double planning_time_s, int attempts);
 
     void setPlannerIds(std::string pipeline_id, std::string planner_id);
 
-    void setYawMode(YawMode mode, double fixed_yaw);
+    void setYawMode(YawMode mode, double fixed_yaw_rad);
 
     void setStateValidityServiceName(std::string service_name);
 
@@ -51,7 +51,7 @@ class MoveGroupInterface {
     std::unique_ptr<moveit::planning_interface::MoveGroupInterface> m_move_group;
     std::string m_planning_group;
 
-    double m_planning_time{10.0};
+    double m_planning_time_s{10.0};
     int m_planning_attempts{3};
 
     std::string m_pipeline_id{};
@@ -60,7 +60,7 @@ class MoveGroupInterface {
     YawMode m_yaw_mode{YawMode::Directional};
     std::string m_state_validity_service_name{"check_state_validity"};
     rclcpp::Client<moveit_msgs::srv::GetStateValidity>::SharedPtr m_state_validity_client;
-    double m_fixed_yaw{0.0};
+    double m_fixed_yaw_rad{0.0};
 
     void startExecutor();
     void stopExecutor();
