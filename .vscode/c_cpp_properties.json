@@ -15,6 +15,17 @@
         "/opt/ros/jazzy/include/**",
         "/usr/include/**"
       ],
+      "compileCommands": [
+        "/ros2_ws/build/nav3d_behavior_tree/compile_commands.json",
+        "/ros2_ws/build/nav3d_behaviors/compile_commands.json",
+        "/ros2_ws/build/nav3d_bt_navigator/compile_commands.json",
+        "/ros2_ws/build/nav3d_controller/compile_commands.json",
+        "/ros2_ws/build/nav3d_lifecycle_manager/compile_commands.json",
+        "/ros2_ws/build/nav3d_planner/compile_commands.json",
+        "/ros2_ws/build/nav3d_planner_plugin_moveit/compile_commands.json",
+        "/ros2_ws/build/nav3d_px4_adapter/compile_commands.json",
+        "/ros2_ws/build/nav3d_util/compile_commands.json"
+      ],
       "name": "ros2",
       "intelliSenseMode": "gcc-x64",
       "compilerPath": "/usr/bin/gcc",

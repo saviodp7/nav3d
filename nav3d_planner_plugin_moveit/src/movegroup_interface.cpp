@@ -165,6 +165,7 @@ std::vector<geometry_msgs::msg::PoseStamped> MoveGroupInterface::plan(const geom
     goal_joints[p + "rot_z"] = goal.pose.orientation.z;
     goal_joints[p + "rot_w"] = goal.pose.orientation.w;
 
+    m_move_group->setGoalJointTolerance(0.0);
     m_move_group->setJointValueTarget(goal_joints);
 
     moveit::planning_interface::MoveGroupInterface::Plan plan;

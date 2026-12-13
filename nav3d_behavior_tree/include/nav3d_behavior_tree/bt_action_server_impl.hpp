@@ -52,8 +52,9 @@ BtActionServer<ActionT>::BtActionServer(const rclcpp_lifecycle::LifecycleNode::W
     }
 
     std::vector<std::string> error_code_name_prefixes = {
-        "assisted_teleop", "backup", "compute_path", "dock_robot", "drive_on_heading", "follow_path", "nav_thru_poses",
-        "nav_to_pose",     "spin",   "undock_robot", "wait",
+        "assisted_teleop", "backup",         "compute_path", "dock_robot", "drive_on_heading",
+        "follow_path",     "nav_thru_poses", "nav_to_pose",  "spin",       "takeoff",
+        "undock_robot",    "vehicle_state",  "wait",
     };
 
     if (node->has_parameter("error_code_names")) {

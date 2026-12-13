@@ -37,7 +37,7 @@ class Takeoff : public nav3d_core::Behavior {
 
     enum class Phase { PREPARING, ASCENDING, HOLDING_TARGET };
 
-    static constexpr float MIN_HEIGHT_M = 0.30f;
+    static constexpr double MIN_HEIGHT_M = 0.30;
 
     static bool canStabilizeInFlight(const VehicleState& state);
     static bool hasOffboardControl(const VehicleState& state);
@@ -85,7 +85,7 @@ class Takeoff : public nav3d_core::Behavior {
     SteadyClock::time_point m_ascent_started_at{};
     SteadyClock::time_point m_stabilization_started_at{};
     geometry_msgs::msg::Pose m_initial_pose;
-    float m_height_m{0.0f};
+    double m_height_m{0.0};
     double m_acceleration_time_s{0.0};
     double m_acceleration_distance_m{0.0};
     double m_cruise_time_s{0.0};

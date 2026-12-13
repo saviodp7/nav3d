@@ -1,0 +1,16 @@
+<root BTCPP_format="4">
+  <BehaviorTree ID="TakeoffIfNeeded">
+    <Fallback name="TakeoffIfNeeded">
+      <IsReadyToNavigate/>
+      <Sequence name="TakeoffIfLanded">
+        <CanTakeOff error_code_id="{vehicle_state_error_code}" error_msg="{vehicle_state_error_msg}"/>
+        <Takeoff height_m="{height_m}" error_code_id="{takeoff_error_code}" error_msg="{takeoff_error_msg}"/>
+      </Sequence>
+    </Fallback>
+  </BehaviorTree>
+  <TreeNodesModel>
+    <SubTree ID="TakeoffIfNeeded">
+      <input_port name="height_m">Relative takeoff height in meters</input_port>
+    </SubTree>
+  </TreeNodesModel>
+</root>

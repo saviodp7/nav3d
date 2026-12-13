@@ -93,6 +93,12 @@ class TakeoffTest(Node):
             rclpy.spin_once(self, timeout_sec=min(0.1, remaining))
         raise RuntimeError(f"ROS shut down while waiting for {description}")
 
+    def lifecycle_is_active(self):
+        response = self.wait_for_result(
+            self.lifecycle.call_async(Trigger.Request()), 2.0, "the lifecycle response"
+        )
+        return response.success
+
     def wait_for_result(self, future, timeout_s, description):
         self.wait_until(future.done, timeout_s, description)
         return future.result()
@@ -177,11 +183,9 @@ class TakeoffTest(Node):
             90.0,
             "the navigation server and fresh ground telemetry",
         )
-        lifecycle = self.wait_for_result(
-            self.lifecycle.call_async(Trigger.Request()), 5.0, "active lifecycle"
+        self.wait_until(
+            self.lifecycle_is_active, 20.0, "the navigation lifecycle to become active"
         )
-        if not lifecycle.success:
-            raise RuntimeError("Navigation lifecycle is inactive")
 
         self.get_logger().info(
             f"Observing the vehicle on the ground for {GROUND_OBSERVATION_S:.0f} s"

@@ -1,25 +1,29 @@
 <root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <include path="takeoff_if_needed.xml"/>
   <BehaviorTree ID="MainTree">
-    <PipelineSequence name="NavigateWithReplanningOnGoalUpdate">
-      <ControllerSelector selected_controller="{selected_controller}"
-                          default_controller="FollowPath"
-                          topic_name="controller_selector"/>
-      <PlannerSelector selected_planner="{selected_planner}"
-                       default_planner="Moveit"
-                       topic_name="planner_selector"/>
+    <Sequence name="TakeoffAndNavigate">
+      <SubTree ID="TakeoffIfNeeded" height_m="1.5" _autoremap="true"/>
+      <PipelineSequence name="NavigateWithReplanningOnGoalUpdate">
+        <ControllerSelector selected_controller="{selected_controller}"
+                            default_controller="FollowPath"
+                            topic_name="controller_selector"/>
+        <PlannerSelector selected_planner="{selected_planner}"
+                         default_planner="Moveit"
+                         topic_name="planner_selector"/>
 
-      <GoalUpdatedController>
-        <ComputePathToPose goal="{goal}"
-                           path="{path}"
-                           planner_id="{selected_planner}"
-                           error_code_id="{compute_path_error_code}"
-                           error_msg="{compute_path_error_msg}"/>
-      </GoalUpdatedController>
+        <GoalUpdatedController>
+          <ComputePathToPose goal="{goal}"
+                             path="{path}"
+                             planner_id="{selected_planner}"
+                             error_code_id="{compute_path_error_code}"
+                             error_msg="{compute_path_error_msg}"/>
+        </GoalUpdatedController>
 
-      <FollowPath path="{path}"
-                  controller_id="{selected_controller}"
-                  error_code_id="{follow_path_error_code}"
-                  error_msg="{follow_path_error_msg}"/>
-    </PipelineSequence>
+        <FollowPath path="{path}"
+                    controller_id="{selected_controller}"
+                    error_code_id="{follow_path_error_code}"
+                    error_msg="{follow_path_error_msg}"/>
+      </PipelineSequence>
+    </Sequence>
   </BehaviorTree>
 </root>

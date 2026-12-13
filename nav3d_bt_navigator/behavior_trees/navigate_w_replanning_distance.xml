@@ -1,18 +1,22 @@
 <root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <include path="takeoff_if_needed.xml"/>
   <BehaviorTree ID="MainTree">
-    <PipelineSequence name="NavigateWithDistanceReplanning3D">
-      <DistanceController distance="1.0">
-        <ComputePathToPose goal="{goal}"
-                           path="{path}"
-                           planner_id="Moveit"
-                           error_code_id="{compute_path_error_code}"
-                           error_msg="{compute_path_error_msg}"/>
-      </DistanceController>
+    <Sequence name="TakeoffAndNavigate">
+      <SubTree ID="TakeoffIfNeeded" height_m="1.5" _autoremap="true"/>
+      <PipelineSequence name="NavigateWithDistanceReplanning3D">
+        <DistanceController distance="1.0">
+          <ComputePathToPose goal="{goal}"
+                             path="{path}"
+                             planner_id="Moveit"
+                             error_code_id="{compute_path_error_code}"
+                             error_msg="{compute_path_error_msg}"/>
+        </DistanceController>
 
-      <FollowPath path="{path}"
-                  controller_id="FollowPath"
-                  error_code_id="{follow_path_error_code}"
-                  error_msg="{follow_path_error_msg}"/>
-    </PipelineSequence>
+        <FollowPath path="{path}"
+                    controller_id="FollowPath"
+                    error_code_id="{follow_path_error_code}"
+                    error_msg="{follow_path_error_msg}"/>
+      </PipelineSequence>
+    </Sequence>
   </BehaviorTree>
 </root>

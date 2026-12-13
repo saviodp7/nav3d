@@ -13,7 +13,8 @@
 
 namespace nav3d_util {
 class OdomSmoother;
-}
+class VehicleStateMonitor;
+} // namespace nav3d_util
 
 namespace nav3d_core {
 
@@ -22,6 +23,7 @@ struct FeedbackUtils {
     std::string global_frame;
     double transform_tolerance;
     std::shared_ptr<tf2_ros::Buffer> tf;
+    std::shared_ptr<const nav3d_util::VehicleStateMonitor> vehicle_state_monitor;
 };
 
 class NavigatorMuxer {
@@ -113,6 +115,7 @@ template <class ActionT> class BehaviorTreeNavigator : public NavigatorBase {
         blackboard->set("initial_pose_received", false);
         blackboard->set("number_recoveries", 0);
         blackboard->set("odom_smoother", odom_smoother);
+        blackboard->set("vehicle_state_monitor", feedback_utils.vehicle_state_monitor);
 
         return configure(parent_node, odom_smoother) && ok;
     }

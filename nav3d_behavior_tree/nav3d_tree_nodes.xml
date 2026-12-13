@@ -252,6 +252,18 @@
       <input_port name="is_voltage">Bool if check based on voltage or total %</input_port>
     </Condition>
 
+    <Condition ID="IsReadyToNavigate">
+      <input_port name="state_timeout_s" default="1.5">Maximum time since receiving vehicle state in seconds</input_port>
+      <output_port name="error_code_id">Vehicle state error code</output_port>
+      <output_port name="error_msg">Vehicle state error message</output_port>
+    </Condition>
+
+    <Condition ID="CanTakeOff">
+      <input_port name="state_timeout_s" default="1.5">Maximum time since receiving vehicle state in seconds</input_port>
+      <output_port name="error_code_id">Vehicle state error code</output_port>
+      <output_port name="error_msg">Vehicle state error message</output_port>
+    </Condition>
+
     <Condition ID="IsPathValid">
       <input_port name="path">Path to validate</input_port>
       <input_port name="service_name" default="is_path_valid">Service name</input_port>

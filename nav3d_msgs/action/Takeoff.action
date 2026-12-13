@@ -1,5 +1,5 @@
 # Height above the vehicle's odometry position when the goal is accepted, in meters.
-float32 height_m
+float64 height_m
 ---
 uint16 NONE=0
 uint16 UNKNOWN=750
@@ -19,4 +19,4 @@ uint16 error_code
 string error_msg
 ---
 # Height climbed relative to the odometry position captured at goal acceptance, in meters.
-float32 height_reached_m
+float64 height_reached_m

@@ -22,7 +22,7 @@ class TakeoffAction : public BtActionNode<nav3d_msgs::action::Takeoff> {
 
     static BT::PortsList providedPorts() {
         return providedBasicPorts({
-            BT::InputPort<float>("height_m", 0.50f, "Height to climb above the initial odometry position, in meters"),
+            BT::InputPort<double>("height_m", 0.50, "Height to climb above the initial odometry position, in meters"),
             BT::OutputPort<ActionResult::_error_code_type>("error_code_id", "Takeoff error code"),
             BT::OutputPort<std::string>("error_msg", "Takeoff error message"),
         });

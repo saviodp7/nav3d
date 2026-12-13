@@ -30,8 +30,9 @@ controller_server:
 
 behavior_server:
   ros__parameters:
-    behavior_plugins: []
+    behavior_plugins: ["takeoff"]
     takeoff:
+      plugin: "nav3d_behaviors/Takeoff"
       control_frame: *control_frame
       command_rate_hz: *command_rate_hz
       max_vertical_speed_mps: 0.5

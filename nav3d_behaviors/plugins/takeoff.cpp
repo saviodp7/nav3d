@@ -198,8 +198,8 @@ void Takeoff::handleAccepted(const std::shared_ptr<GoalHandle> handle) {
         return;
     }
 
-    float height = handle->get_goal()->height_m;
-    if (!std::isfinite(height) || height < 0.0f) {
+    double height = handle->get_goal()->height_m;
+    if (!std::isfinite(height) || height < 0.0) {
         abortGoal(handle, Action::Result::INVALID_HEIGHT, "height_m must be finite and nonnegative");
         return;
     }
@@ -333,7 +333,7 @@ void Takeoff::finishCurrentGoal(uint16_t code, const std::string& message) {
 }
 
 void Takeoff::beginAscent(SteadyClock::time_point now) {
-    const double height = static_cast<double>(m_height_m);
+    const double height = m_height_m;
     const double time_to_max_speed = m_max_vertical_speed_mps / m_max_vertical_acceleration_mps2;
     const double distance_to_max_speed = 0.5 * m_max_vertical_acceleration_mps2 * time_to_max_speed * time_to_max_speed;
     if (2.0 * distance_to_max_speed >= height) {
@@ -363,7 +363,7 @@ double Takeoff::ascentDistance(double elapsed_s) const {
         return 0.0;
     }
     if (elapsed_s >= m_ascent_duration_s) {
-        return static_cast<double>(m_height_m);
+        return m_height_m;
     }
     if (elapsed_s < m_acceleration_time_s) {
         return 0.5 * m_max_vertical_acceleration_mps2 * elapsed_s * elapsed_s;
@@ -375,7 +375,7 @@ double Takeoff::ascentDistance(double elapsed_s) const {
     const double distance = m_acceleration_distance_m + m_peak_vertical_speed_mps * m_cruise_time_s +
                             m_peak_vertical_speed_mps * deceleration_time -
                             0.5 * m_max_vertical_acceleration_mps2 * deceleration_time * deceleration_time;
-    return std::clamp(distance, 0.0, static_cast<double>(m_height_m));
+    return std::clamp(distance, 0.0, m_height_m);
 }
 
 bool Takeoff::isWithinStabilizationTolerance(const geometry_msgs::msg::Pose& pose, double vertical_speed_mps) const {
@@ -404,7 +404,7 @@ void Takeoff::publishWaypoint(const geometry_msgs::msg::Pose& pose) {
 
 void Takeoff::publishFeedback() {
     auto feedback = std::make_shared<Action::Feedback>();
-    feedback->height_reached_m = static_cast<float>(m_odom->pose.pose.position.z - m_initial_pose.position.z);
+    feedback->height_reached_m = m_odom->pose.pose.position.z - m_initial_pose.position.z;
     m_goal_handle->publish_feedback(feedback);
 }
 
@@ -428,7 +428,7 @@ bool Takeoff::updateAscent(SteadyClock::time_point now) {
     }
 
     const bool profile_finished = elapsed_s >= m_ascent_duration_s;
-    const bool in_height_band = std::abs(climbed_m - static_cast<double>(m_height_m)) <= m_height_tolerance_m;
+    const bool in_height_band = std::abs(climbed_m - m_height_m) <= m_height_tolerance_m;
     if (profile_finished && in_height_band) {
         m_phase = Phase::HOLDING_TARGET;
         m_stabilization_started_at = now;
@@ -489,7 +489,7 @@ void Takeoff::commandTimerCallback() {
             return;
         }
     } else {
-        pose.position.z += static_cast<double>(m_height_m);
+        pose.position.z += m_height_m;
     }
     if (m_phase == Phase::HOLDING_TARGET &&
         nav3d_util::seconds_between(m_stabilization_started_at, now) >= m_stabilization_timeout_s) {

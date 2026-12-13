@@ -10,6 +10,7 @@ services:
       QT_X11_NO_MITSHM: "1"
       RMW_IMPLEMENTATION: rmw_cyclonedds_cpp
       NAV3D_WORKSPACE_ROOT: /ros2_ws
+      CMAKE_EXPORT_COMPILE_COMMANDS: "ON"
     volumes:
       - type: bind
         source: ../../ros2_ws

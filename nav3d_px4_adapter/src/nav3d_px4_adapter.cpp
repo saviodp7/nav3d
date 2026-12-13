@@ -104,8 +104,10 @@ Nav3dPx4Adapter::Nav3dPx4Adapter(const rclcpp::NodeOptions& options)
         create_publisher<px4_msgs::msg::OffboardControlMode>(m_fmu_in_offboard_control_mode, px4Qos());
     m_traj_setpoint_pub = create_publisher<px4_msgs::msg::TrajectorySetpoint>(m_fmu_in_traj_setpoint, px4Qos());
     m_vehicle_cmd_pub = create_publisher<px4_msgs::msg::VehicleCommand>(m_fmu_in_vehicle_command, px4Qos());
-    m_vehicle_state_pub = create_publisher<nav3d_msgs::msg::VehicleState>(
-        m_vehicle_state_topic, rclcpp::QoS(rclcpp::KeepLast(1)).reliable().durability_volatile());
+    // Expire queued state before a delayed subscriber callback can treat it as newly received.
+    const auto vehicle_state_qos =
+        rclcpp::QoS(rclcpp::KeepLast(1)).reliable().durability_volatile().lifespan(rclcpp::Duration::from_seconds(1.5));
+    m_vehicle_state_pub = create_publisher<nav3d_msgs::msg::VehicleState>(m_vehicle_state_topic, vehicle_state_qos);
 
     m_odometry_bridge = std::make_unique<VioOdometryBridge>(*this, m_control_frame);
 

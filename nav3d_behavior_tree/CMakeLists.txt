@@ -111,6 +111,9 @@ list(APPEND plugin_libs nav3d_is_battery_charging_condition_bt_node)
 add_library(nav3d_is_battery_low_condition_bt_node SHARED plugins/condition/is_battery_low_condition.cpp)
 list(APPEND plugin_libs nav3d_is_battery_low_condition_bt_node)
 
+add_library(nav3d_vehicle_state_condition_bt_node SHARED plugins/condition/vehicle_state_condition.cpp)
+list(APPEND plugin_libs nav3d_vehicle_state_condition_bt_node)
+
 add_library(nav3d_is_path_valid_condition_bt_node SHARED plugins/condition/is_path_valid_condition.cpp)
 list(APPEND plugin_libs nav3d_is_path_valid_condition_bt_node)
 

@@ -1,5 +1,6 @@
 {
   "workbench.editor.enablePreview": false,
+  "C_Cpp.intelliSenseEngine": "default",
   "python.terminal.activateEnvironment": false,
   "editor.formatOnSave": true,
   "editor.formatOnSaveMode": "file",

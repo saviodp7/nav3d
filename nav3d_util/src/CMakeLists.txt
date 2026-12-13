@@ -8,6 +8,7 @@ add_library(
     robot_utils.cpp
     node_thread.cpp
     odometry_utils.cpp
+    vehicle_state_monitor.cpp
     array_parser.cpp
 )
 
