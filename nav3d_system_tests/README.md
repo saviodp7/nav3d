@@ -15,3 +15,4 @@ ros2 run nav3d_system_tests run_system_test <scenario> gui:=false
 ## Scenarios
 
 - `takeoff`: a Behavior Tree with only the `Takeoff` node. Checks that the vehicle stays on the ground before the goal, climbs 0.50 m and holds the hover for 3 s.
+- `navigation_baseline`: sends one navigation goal from the ground using the default BT. Checks that Takeoff succeeds before planning starts and that the vehicle reaches the goal in `map`.

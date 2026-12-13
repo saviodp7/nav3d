@@ -73,7 +73,8 @@ def _start_test(context):
 
     log_dir = workspace_root / "log" / "system_tests"
     test_params = dict(scenario_config.get("test", {}))
-    test_params["behavior_tree"] = str(scenario_dir / test_params["behavior_tree"])
+    if test_params.get("behavior_tree"):
+        test_params["behavior_tree"] = str(scenario_dir / test_params["behavior_tree"])
     test_params["report_file"] = str(log_dir / f"{scenario}.json")
 
     bag_recorder = ExecuteProcess(
@@ -84,6 +85,7 @@ def _start_test(context):
             "--output",
             str(log_dir / f"{scenario}_bag_{uuid4().hex}"),
             *BAG_TOPICS,
+            *scenario_config.get("bag_topics", []),
         ],
         name="system_test_bag_recorder",
         output="log",
@@ -108,7 +110,7 @@ def _start_test(context):
                 "use_simulation": "true",
                 "use_px4": "true",
                 "use_rviz": "false",
-                "world": "default",
+                "world": str(scenario_config.get("world", "default")),
                 "gui": LaunchConfiguration("gui"),
                 "navigation_params_file": str(params_path),
             }.items(),

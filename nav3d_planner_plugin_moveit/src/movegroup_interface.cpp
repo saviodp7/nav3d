@@ -1,6 +1,7 @@
 #include "nav3d_planner_plugin_moveit/movegroup_interface.hpp"
 
 #include "tf2/LinearMath/Quaternion.h"
+#include "tf2/utils.hpp"
 #include "tf2_geometry_msgs/tf2_geometry_msgs.hpp"
 #include "tf2_ros/create_timer_ros.h"
 #include "trajectory_msgs/msg/multi_dof_joint_trajectory.hpp"
@@ -219,11 +220,11 @@ std::vector<geometry_msgs::msg::PoseStamped> MoveGroupInterface::plan(const geom
         poses.push_back(ps);
     }
 
-    applyYaw(poses);
+    applyYaw(poses, tf2::getYaw(goal.pose.orientation));
     return poses;
 }
 
-void MoveGroupInterface::applyYaw(std::vector<geometry_msgs::msg::PoseStamped>& poses) const {
+void MoveGroupInterface::applyYaw(std::vector<geometry_msgs::msg::PoseStamped>& poses, double goal_yaw_rad) const {
     if (poses.empty() || m_yaw_mode == YawMode::Keep) {
         return;
     }
@@ -241,8 +242,7 @@ void MoveGroupInterface::applyYaw(std::vector<geometry_msgs::msg::PoseStamped>& 
         poses[i].pose.orientation = quaternionFromYaw(yaw);
     }
 
-    poses.back().pose.orientation =
-        poses.size() >= 2 ? poses[poses.size() - 2].pose.orientation : quaternionFromYaw(0.0);
+    poses.back().pose.orientation = quaternionFromYaw(goal_yaw_rad);
 }
 
 double MoveGroupInterface::computeDirectionalYaw(const geometry_msgs::msg::PoseStamped& a,

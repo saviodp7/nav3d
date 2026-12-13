@@ -67,7 +67,7 @@ class ControllerServer : public nav3d_util::LifecycleNode {
     double m_controller_frequency_hz{50.0};
 
     double m_xyz_goal_tolerance_m{0.1};
-    double m_yaw_goal_tolerance_rad{0.1};
+    double m_yaw_goal_tolerance_rad{};
 
     double m_speed_limit{1.0};
     double m_default_speed_limit_mps{0.3};

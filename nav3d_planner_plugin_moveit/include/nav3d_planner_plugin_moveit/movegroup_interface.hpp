@@ -65,7 +65,7 @@ class MoveGroupInterface {
     void startExecutor();
     void stopExecutor();
 
-    void applyYaw(std::vector<geometry_msgs::msg::PoseStamped>& poses) const;
+    void applyYaw(std::vector<geometry_msgs::msg::PoseStamped>& poses, double goal_yaw_rad) const;
 
     static double computeDirectionalYaw(const geometry_msgs::msg::PoseStamped& a,
                                         const geometry_msgs::msg::PoseStamped& b);

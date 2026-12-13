@@ -43,7 +43,7 @@ ControllerServer::ControllerServer(const rclcpp::NodeOptions& options)
     declare_parameter_if_not_declared(this, "transform_tolerance_s", rclcpp::ParameterValue(0.1));
 
     declare_parameter_if_not_declared(this, "xyz_goal_tolerance_m", rclcpp::ParameterValue(0.1));
-    declare_parameter_if_not_declared(this, "yaw_goal_tolerance_rad", rclcpp::ParameterValue(0.1));
+    declare_parameter_if_not_declared(this, "yaw_goal_tolerance_deg", rclcpp::ParameterValue(5.0));
 
     declare_parameter_if_not_declared(this, "speed_limit_topic", rclcpp::ParameterValue(std::string("speed_limit")));
     declare_parameter_if_not_declared(this, "default_speed_limit_mps", rclcpp::ParameterValue(0.3));
@@ -70,7 +70,7 @@ nav3d_util::CallbackReturn ControllerServer::on_configure(const rclcpp_lifecycle
     }
 
     m_xyz_goal_tolerance_m = get_parameter("xyz_goal_tolerance_m").as_double();
-    m_yaw_goal_tolerance_rad = get_parameter("yaw_goal_tolerance_rad").as_double();
+    m_yaw_goal_tolerance_rad = angles::from_degrees(get_parameter("yaw_goal_tolerance_deg").as_double());
 
     m_default_speed_limit_mps = get_parameter("default_speed_limit_mps").as_double();
     m_speed_limit = m_default_speed_limit_mps;
